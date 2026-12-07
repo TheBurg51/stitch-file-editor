@@ -1,5 +1,20 @@
 # Changelog
 
+## v1.8 · 2026-12-07
+Fixes from a full UI/UX review (desktop, tablet, phone; light and dark; axe accessibility scan now passes with no violations).
+- Save is in the header (labeled with the current format), next to Open. The header shows which file you're editing.
+- Selecting a part shows its controls right away: under the preview on phones, at the top of the side panel on wide screens. Order and move buttons are icons.
+- Side panel is now four tabs: Design, Layers (parts and colors), Adjust (transform and clean up), Save (with the SE700 steps). The last tab is remembered.
+- Transform has an explicit "Whole design | Selected part" switch; "Resize or rotate" on a selected part opens it set to that part.
+- Taller preview that uses the screen height; square-ish on phones.
+- Colors: indigo for selected states, a darker red (5.2:1 contrast) only for primary actions, amber for warnings.
+- Your work is kept: a warning before leaving with unsaved edits, and the last design is saved on the device and reopened next visit. "Start over with the sample" in Design.
+- Parts can be renamed (the name field in the selection controls); duplicates are named "… copy".
+- Fabric picker is one row and one Tab stop (arrow keys move between swatches); every swatch has an outline in dark mode.
+- All tap targets are at least 44 px; Undo/Redo are icon buttons beside the preview mode switch; "Show jumps" moved next to zoom.
+- Stitch-out slider and jump toggle hide in garment view.
+- Clearer messages for unsupported or damaged files, and a "drop a file here" hint on desktop.
+
 ## v1.7 · 2026-12-07
 - Published as a GitHub Pages site: self-hosted font, works offline, installs to the home screen, link preview image.
 - Saving downloads the file directly (no .zip).

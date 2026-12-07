@@ -9,12 +9,16 @@ Open machine embroidery files in your browser, edit them, fit them to a Brother 
 - **Opens** DST, EXP, JEF, PES and PEC files (PES files keep their Brother thread colors).
 - **Saves** PES (Brother), DST (Tajima) and EXP (Melco). The PES writer is byte-for-byte identical to pyembroidery's for the same stitches, and long stitches are split to fit each format's limits.
 - **Brother SE700 mode** (the default): locks the 4 × 4 in (10 × 10 cm) hoop, checks the 100,000-stitch limit, estimates sew time at 400 stitches a minute, shows the nearest Brother thread name for each color, and has a one-tap Fit to hoop.
-- **Layers:** a design is split into parts wherever the machine trims or jumps somewhere new. Tap a part to select it, reorder it (later = on top), recolor, move, scale, rotate, mirror, hide, duplicate, merge, delete, or cut/copy/paste it (including into another design).
+- **Layers:** a design is split into parts wherever the machine trims or jumps somewhere new. Tap a part to select it, rename it, reorder it (later = on top), recolor, move, scale, rotate, mirror, hide, duplicate, merge, delete, or cut/copy/paste it (including into another design).
 - **Splitting parts:** draw a loop around a shape to split it off, or Break apart a part at every jump.
 - **Clean up:** remove stitches shorter than a set length.
 - **Preview:** zoom and pan, a stitch-out slider that replays the sewing order, and a fabric color picker.
 - **On a garment:** a t-shirt, crewneck or hoodie in sizes S to XL at real scale, with High center, Center chest, Mid chest and Left chest layouts, Compare all, a below-the-collar slider, and an open-jacket overlay that says whether the design stays visible. It also warns about hoodie drawstrings and the front pocket.
-- **Undo/redo** for every edit. Works offline and installs to the home screen.
+- **Undo/redo** for every edit. Your last design is kept on the device and reopens next visit, and the page warns before you leave with unsaved edits. Works offline and installs to the home screen.
+
+## Layout
+
+Header: Open and Save (Save uses the format picked in the Save tab). Preview: hoop or garment view, undo/redo, zoom, fabric color, stitch-out slider. Selecting a part shows its controls under the preview on phones and at the top of the side panel on wide screens. Side panel tabs: **Design** (machine, hoop fit, details), **Layers** (parts, paste, colors), **Adjust** (transform with a Whole design / Selected part switch, clean up), **Save** (format, preview image, SE700 steps).
 
 ## Scaling caveat
 
