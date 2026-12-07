@@ -1,5 +1,14 @@
 # Changelog
 
+## v1.14 · 2026-12-07
+- Home-screen app: the header now starts below the clock and notch (safe-area padding, translucent status bar), a solid strip sits behind the clock when you scroll, and the toast, footer and pull-to-refresh arrow clear the home bar.
+- Brother thread picker: tapping a color swatch (selected part or a color row) opens Brother's 64 standard threads by name, plus "Any other color".
+- Thread order (Save tab): each color stop in sewing order with its Brother thread name, stitch count and minutes; also printed on the 1:1 template.
+- Stitch density overlay (Show → Stitch density): 2 × 2 mm cells in orange (3+ needle holes per mm²) and red (4.5+), with the densest spot reported. Useful after shrinking a design.
+- Play button for the stitch-out slider.
+- Basting box (Adjust tab): adds a loose 5 mm running-stitch frame that sews first to hold a shirt to the stabilizer; it shrinks to fit the hoop and can be removed in one tap.
+- "Jumps" and "Stitch density" moved to their own Show row.
+
 ## v1.13 · 2026-12-07
 - More playful styling, same layout: denim-textured header with a gold running stitch that sews itself in on load, a little hoop logo, an extra-wide title (Archivo's width axis; the self-hosted font now includes it).
 - Buttons press down with a small bounce; Save and the selected mode wear a stitched dashed edge like a sewn-on patch.

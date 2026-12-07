@@ -1,5 +1,6 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Stitch File Editor</title>
 <meta name="description" content="Open DST, EXP, JEF and PES embroidery files in your browser, edit layers, fit them to a Brother SE700 hoop, preview them on a shirt or hoodie, and save a ready-to-sew PES.">
 <meta name="color-scheme" content="light dark">
@@ -140,6 +141,30 @@ html{overscroll-behavior:none;touch-action:manipulation;touch-action:pan-x pan-y
 @media print{@page{size:letter portrait;margin:10mm}html,body{background:#fff!important}body>*:not(#tpl){display:none!important}#tpl{display:block!important;color:#141a30}.tplhead{font:11pt/1.35 Archivo,Arial,sans-serif;margin:0 0 4mm}}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:15px;opacity:0;transition:.25s;pointer-events:none;max-width:calc(100vw - 32px);z-index:5}
 #toast.on{opacity:1;transform:translateX(-50%)}
+.swbtn{width:44px;min-width:44px;height:44px;padding:0;border-radius:10px;border:3px solid var(--card);box-shadow:0 0 0 1px color-mix(in srgb,var(--ink) 35%,transparent)!important}
+.dkey{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--mut)}.dkey i{width:14px;height:14px;border-radius:3px;display:inline-block}.dkey .d1{background:rgba(255,150,0,.7)}.dkey .d2{background:rgba(220,30,40,.75);margin-left:6px}
+.threads{list-style:none;margin:0;padding:0;display:grid;gap:6px;counter-reset:t}
+.threads li{display:grid;grid-template-columns:28px 28px minmax(0,1fr) auto;gap:10px;align-items:center;padding:6px 8px;border-radius:10px;background:var(--soft);counter-increment:t;font-size:15px}
+.threads li::before{content:counter(t);font-weight:800;color:var(--mut);text-align:center}
+.threads .sw{width:28px;height:28px;border-radius:50%;box-shadow:inset 0 -3px 0 rgba(0,0,0,.18),0 0 0 1px color-mix(in srgb,var(--ink) 30%,transparent)}
+.threads small{color:var(--mut);font-size:13px;white-space:nowrap}
+#palDlg{border:0;border-radius:18px;padding:0;background:var(--card);color:var(--ink);width:min(640px,calc(100vw - 24px));max-height:min(80vh,720px);box-shadow:0 30px 60px -20px rgba(0,0,0,.5)}
+#palDlg::backdrop{background:rgba(12,17,38,.55)}
+.palhead{display:flex;align-items:center;justify-content:space-between;padding:12px 12px 6px 18px;position:sticky;top:0;background:var(--card)}
+.palhead h2{margin:0;font-size:18px}
+.palgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:6px;padding:6px 12px;overflow:auto;max-height:calc(min(80vh,720px) - 130px)}
+.palgrid button{justify-content:flex-start;gap:10px;padding:0 10px 0 6px;font-size:14px;white-space:normal;text-align:left;line-height:1.15;box-shadow:none}
+.palgrid button i{width:30px;height:30px;border-radius:50%;flex:none;box-shadow:inset 0 -3px 0 rgba(0,0,0,.2),0 0 0 1px color-mix(in srgb,var(--ink) 30%,transparent)}
+.palgrid button[aria-current=true]{border-color:var(--sel);box-shadow:inset 0 0 0 2px var(--sel)}
+.palfoot{display:flex;align-items:center;gap:10px;padding:10px 18px 16px;border-top:1px solid var(--line)}
+.palfoot input{width:44px;height:44px;border:1px solid var(--line);border-radius:10px;padding:2px;background:var(--card)}
+/* safe areas: keep content clear of the clock, notch and home bar in the home-screen app */
+header{padding-top:calc(14px + env(safe-area-inset-top));padding-left:max(4vw,16px,env(safe-area-inset-left));padding-right:max(4vw,16px,env(safe-area-inset-right))}
+body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top);background:#1d2a54;z-index:20;pointer-events:none}
+.app{padding-left:max(4vw,16px,env(safe-area-inset-left));padding-right:max(4vw,16px,env(safe-area-inset-right))}
+.foot{padding-bottom:calc(32px + env(safe-area-inset-bottom))}
+#toast{bottom:calc(20px + env(safe-area-inset-bottom))}
+#ptr{top:env(safe-area-inset-top)}
 /* ---- fun layer: denim, thread and stitches ---- */
 :root{--t1:#f2b705;--t2:#e63946;--t3:#2a9d8f;--t4:#7b8cff;--stitch:light-dark(rgba(47,67,160,.30),rgba(159,176,255,.30));--lift:light-dark(#cfd5e8,#0a0f22)}
 body{background:radial-gradient(circle at 1px 1px,light-dark(rgba(34,48,92,.08),rgba(255,255,255,.045)) 1px,transparent 1.6px) 0 0/14px 14px,var(--bg)}
@@ -198,13 +223,14 @@ input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
       <button class="ic" id="redo" aria-label="Redo" title="Redo"><svg viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h3"/></svg></button></div>
     <div class="fig" id="fig"><canvas id="cv" role="img" aria-label="Embroidery preview. Tap a part to select it."></canvas><span class="drophint" id="drophint">Drop a DST, EXP, JEF, PES or PEC file here to open it</span><div class="modebar" id="modebar" hidden><span id="modeText">Draw a loop around the stitches to split off</span><button id="modeCancel">Cancel</button></div></div>
     <div class="selbar" id="selBar" hidden>
-      <div class="row"><input type="color" id="selColor" aria-label="Thread color of the selected part"><div class="nmw"><input type="text" id="selNameIn" aria-label="Part name" maxlength="40"><small id="selInfo"></small><small id="selGroupInfo" class="grpinfo" hidden></small></div><button id="selNone">Done</button></div>
+      <div class="row"><button class="swbtn" id="selColor" aria-label="Change thread color"></button><div class="nmw"><input type="text" id="selNameIn" aria-label="Part name" maxlength="40"><small id="selInfo"></small><small id="selGroupInfo" class="grpinfo" hidden></small></div><button id="selNone">Done</button></div>
       <div class="row"><span class="meta">Order</span><div class="grp"><button class="ic" id="toBack" aria-label="Send to back" title="To back (sews first)"><svg viewBox="0 0 24 24"><path d="M12 5v12"/><path d="m7 12 5 5 5-5"/><path d="M5 20h14"/></svg></button><button class="ic" id="back" aria-label="Send backward" title="Back"><svg viewBox="0 0 24 24"><path d="M12 5v14"/><path d="m7 14 5 5 5-5"/></svg></button><button class="ic" id="fwd" aria-label="Bring forward" title="Forward"><svg viewBox="0 0 24 24"><path d="M12 19V5"/><path d="m7 10 5-5 5 5"/></svg></button><button class="ic" id="toFront" aria-label="Bring to front" title="To front (sews last)"><svg viewBox="0 0 24 24"><path d="M12 19V7"/><path d="m7 12 5-5 5 5"/><path d="M5 4h14"/></svg></button></div>
         <span class="meta">Move</span><div class="grp" id="nudge"><button class="ic" data-d="-1,0" aria-label="Move left">←</button><button class="ic" data-d="0,-1" aria-label="Move up">↑</button><button class="ic" data-d="0,1" aria-label="Move down">↓</button><button class="ic" data-d="1,0" aria-label="Move right">→</button></div><select id="step" aria-label="Move distance"><option value="5">0.5 mm</option><option value="10" selected>1 mm</option><option value="50">5 mm</option></select></div>
       <div class="row"><button id="selResize">Resize or rotate</button><button id="splitArea">Split off area</button><button id="breakApart">Break apart</button><button id="selDup">Duplicate</button><button id="selMerge">Merge with part below</button><button id="selGroup">Group with…</button><button id="selUngroup" hidden>Ungroup</button></div>
       <div class="row"><button id="selCut">Cut</button><button id="selCopy">Copy</button><button id="selHide">Hide</button><button id="selDel" class="danger">Delete</button></div>
     </div>
-    <div class="bar"><button class="ic" id="zout" aria-label="Zoom out">−</button><button id="zfit">Fit</button><button class="ic" id="zin" aria-label="Zoom in">+</button><button id="measure" aria-pressed="false" title="Drag across the preview to measure">Measure</button><span class="sp"></span><label class="chk" id="jumprow"><input type="checkbox" id="jumps">Show jumps</label></div>
+    <div class="bar"><button class="ic" id="zout" aria-label="Zoom out">−</button><button id="zfit">Fit</button><button class="ic" id="zin" aria-label="Zoom in">+</button><button id="measure" aria-pressed="false" title="Drag across the preview to measure">Measure</button></div>
+    <div class="bar" id="jumprow"><span class="meta">Show</span><label class="chk"><input type="checkbox" id="jumps">Jumps</label><label class="chk"><input type="checkbox" id="dens">Stitch density</label><span class="dkey" id="densKey" hidden><i class="d1"></i>dense <i class="d2"></i>very dense</span></div>
     <div class="bar fabric" id="fabrics"></div>
     <div id="gctl" hidden>
       <div class="bar"><select id="gType" aria-label="Garment"><option value="tee">T-shirt</option><option value="crew">Crewneck sweatshirt</option><option value="hood">Hoodie</option></select><select id="gSize" aria-label="Size"><option>S</option><option>M</option><option>L</option><option>XL</option></select><label class="chk"><input type="checkbox" id="gJacket">Open jacket</label><select id="gJColor" aria-label="Jacket"><option value="#3e5a7e">Denim jacket</option><option value="#26262a">Black jacket</option><option value="#5a6142">Olive jacket</option><option value="#a8845a">Tan jacket</option></select></div>
@@ -215,6 +241,7 @@ input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
       <details class="guide" id="guide"><summary>How to hoop it on the shirt</summary><p class="hint" id="guideSum" style="margin:0 0 6px"></p><ol id="guideSteps"></ol><p class="hint">Or print the 1:1 template, lay its blue line on the collar seam and its center line on the shirt’s center fold, and mark through the red +.</p></details>
     </div>
     <div class="bar" id="simbar" style="flex-wrap:nowrap">
+      <button class="ic" id="play" aria-label="Play the stitch-out" title="Play"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></button>
       <label for="sim" style="white-space:nowrap">Stitch-out</label>
       <input id="sim" type="range" min="0" max="1" value="1">
       <span class="meta" id="simv" style="white-space:nowrap;min-width:8.5em;text-align:right"></span>
@@ -252,6 +279,9 @@ input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
       <div class="row"><button id="rl">Rotate −90°</button><button id="rr">Rotate +90°</button></div>
       <div class="row"><label for="ang">Angle</label><input id="ang" type="number" value="15" step="1"><span>°</span><button id="doRot">Rotate</button></div>
       <div class="row"><button id="fh">Mirror ↔</button><button id="fv">Mirror ↕</button><button id="ctr">Center design</button></div>
+      <h2 class="sub">Basting box</h2>
+      <p class="hint" style="margin:0 0 8px">Sews a loose outline first to hold a stretchy shirt flat on the stabilizer. It gets its own color stop, and you pull it out after.</p>
+      <div class="row"><button id="baste">Add basting box</button></div>
       <h2 class="sub">Clean up</h2>
       <div class="row"><label for="minl">Remove stitches under</label><input id="minl" type="number" value="0.3" min="0.1" max="2" step="0.1"><span>mm</span></div>
       <div class="row"><button id="doShort">Remove short stitches</button></div>
@@ -261,6 +291,9 @@ input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
       <div class="row"><label for="fmt">Format</label><select id="fmt"><option value="pes">PES (Brother)</option><option value="dst">DST (Tajima)</option><option value="exp">EXP (Melco)</option></select></div>
       <div class="row"><button class="pri save-big" id="save">Save file</button></div>
       <div class="row"><button id="png">Save preview image</button></div>
+      <h2 class="sub">Thread order</h2>
+      <ol class="threads" id="threads"></ol>
+      <p class="hint" id="threadHint"></p>
       <p class="hint" id="savehint">The file arrives as a .zip with your embroidery file inside. Long stitches are split automatically to fit the format's limits.</p>
       <div id="se700card"><h2 class="sub">Getting it onto the SE700</h2>
         <ol style="margin:0;padding-left:1.2em;font-size:15px">
@@ -273,8 +306,11 @@ input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
     </div>
   </aside>
 </main>
-<footer class="foot">Stitch File Editor v1.13 · Your files never leave your device: everything runs in the browser. · <a href="https://github.com/TheBurg51/stitch-file-editor">Source on GitHub</a></footer>
+<footer class="foot">Stitch File Editor v1.14 · Your files never leave your device: everything runs in the browser. · <a href="https://github.com/TheBurg51/stitch-file-editor">Source on GitHub</a></footer>
 <div id="ptr" role="status" aria-label="Pull to refresh" hidden><svg viewBox="0 0 24 24"><path d="M12 5v14"/><path d="m6 13 6 6 6-6"/></svg></div>
+<dialog id="palDlg" aria-labelledby="palTitle"><div class="palhead"><h2 id="palTitle">Brother thread colors</h2><button id="palClose" class="ic" aria-label="Close">✕</button></div>
+  <div class="palgrid" id="palGrid"></div>
+  <div class="palfoot"><label class="chk" for="palCustom">Any other color</label><input type="color" id="palCustom"></div></dialog>
 <div id="tpl" class="tpl"></div>
 <div id="toast" role="status"></div>
 <script>
@@ -511,7 +547,7 @@ function toBlocks(parts){const bl=[];
   return{blocks:bl}}
 //CORE-END
 const $=id=>document.getElementById(id);
-const clone=d=>({parts:d.parts.map(b=>({color:b.color,hidden:!!b.hidden,name:b.name,group:b.group,pts:b.pts.map(p=>({x:p.x,y:p.y,c:p.c}))}))});
+const clone=d=>({parts:d.parts.map(b=>({color:b.color,hidden:!!b.hidden,name:b.name,group:b.group,basting:b.basting,pts:b.pts.map(p=>({x:p.x,y:p.y,c:p.c}))}))});
 let clip=null,design=(()=>{const d=fromBlocks(sample()),[r,a,b,o]=d.parts;a.pts.push({x:a.pts[a.pts.length-1].x,y:a.pts[a.pts.length-1].y,c:TRIM},...b.pts);return{parts:[r,a,o]}})(),fileName='sample-badge',fileFmt='Sample design',undo=[],redo=[],simMax=1,sel=-1,editing=false;
 const P=()=>({blocks:design.parts}),M=()=>toBlocks(design.parts),cur=()=>design.parts[sel];
 let xT='design',dirty=false,groupPick=false;
@@ -651,7 +687,7 @@ function renderG(){$('gctl').hidden=mode!=='garment';$('mHoop').setAttribute('ar
   $('simbar').hidden=$('jumprow').hidden=mode==='garment';renderSel();
   $('gMeas').checked=gMeas;$('gMeas').disabled=gLay==='all';
   $('goffrow').hidden=gLay==='all';$('gOff').value=gOff;$('gOffV').textContent=`${inch(gOff)} in · ${gOff} mm`;gInfo()}
-function setMode(m){if(splitMode)endSplit();meas=null;mode=m;view=views[m];renderG();draw()}
+function setMode(m){if(splitMode)endSplit();meas=null;stopPlay();mode=m;view=views[m];renderG();draw()}
 function setLayout(l){gLay=l;if(LAYOUTS[l])gOff=LAYOUTS[l].off;views.garment.fit=true;saveG();renderG();draw()}
 $('mHoop').onclick=()=>setMode('hoop');$('mGar').onclick=()=>setMode('garment');
 $('glay').addEventListener('click',e=>{const b=e.target.closest('button[data-l]');if(b)setLayout(b.dataset.l)});
@@ -691,6 +727,7 @@ function draw(){const dpr=devicePixelRatio||1,W=cv.clientWidth,H=cv.clientHeight
     if(show){ctx.strokeStyle=isDark(fabric)?'rgba(255,255,255,.6)':'rgba(40,50,90,.55)';ctx.lineWidth=1;ctx.setLineDash([3,3]);ctx.stroke(jp);ctx.setLineDash([])}
     strokeThread(ctx,path,pt.color,lw)});
   ctx.globalAlpha=1;
+  drawDensity();
   if(lasso&&lasso.length>1){ctx.beginPath();lasso.forEach((q,k)=>k?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]));ctx.closePath();ctx.fillStyle='rgba(230,57,70,.10)';ctx.fill();ctx.lineWidth=2;ctx.strokeStyle='#e63946';ctx.setLineDash([6,4]);ctx.stroke();ctx.setLineDash([])}
   if(sel>=0&&groupOf(sel).length>1){const q=bbox({blocks:groupOf(sel)}),x=ox+q.x0*s-14,y=oy+q.y0*s-14,w=(q.x1-q.x0)*s+28,h=(q.y1-q.y0)*s+28;ctx.lineWidth=4;ctx.strokeStyle='#fff';ctx.strokeRect(x,y,w,h);ctx.lineWidth=2.5;ctx.strokeStyle='#2f43a0';ctx.setLineDash([2,4]);ctx.strokeRect(x,y,w,h);ctx.setLineDash([])}
   if(sel>=0&&!cur().hidden){const q=bbox({blocks:[cur()]}),x=ox+q.x0*s-8,y=oy+q.y0*s-8,w=(q.x1-q.x0)*s+16,h=(q.y1-q.y0)*s+16;
@@ -715,13 +752,13 @@ function renderSel(){const on=sel>=0&&mode==='hoop';$('selBar').hidden=!on;$('pa
   $('xPart').textContent=gs>1?'Selected group':'Selected part';
   $('xtarget').textContent=xT==='part'&&sel>=0?`Changes below apply only to ${gname}.`:sel>=0?`Changes below apply to the whole design. Pick ${gs>1?'Selected group':'Selected part'} to change only ${gname}.`:'Changes below apply to the whole design. Select a part to change just that part.';
   if(!on)return;const p=cur(),below=design.parts[sel-1];
-  $('selColor').value=p.color;if(document.activeElement!==$('selNameIn'))$('selNameIn').value=pname(sel);$('selInfo').textContent=`${threadName(p.color)} · ${fmtN(stc(p))} stitches · sews ${sel+1} of ${design.parts.length}`;
+  $('selColor').style.background=p.color;$('selColor').setAttribute('aria-label',`Thread color: ${threadName(p.color)}. Change`);if(document.activeElement!==$('selNameIn'))$('selNameIn').value=pname(sel);$('selInfo').textContent=`${threadName(p.color)} · ${fmtN(stc(p))} stitches · sews ${sel+1} of ${design.parts.length}`;
   $('selHide').textContent=p.hidden?'Show':'Hide';$('fwd').disabled=$('toFront').disabled=sel===design.parts.length-1;$('back').disabled=$('toBack').disabled=sel===0;
   resetMerge();$('selMerge').disabled=!below;
   const g=groupOf(sel);$('selUngroup').hidden=g.length<2;$('selGroup').textContent=g.length>1?'Add to group…':'Group with…';
   $('selGroupInfo').hidden=g.length<2;$('selGroupInfo').textContent=g.length>1?`In group ${gLetter(p.group)} with ${g.length-1} other part${g.length>2?'s':''}: move, resize, rotate and mirror apply to the whole group.`:''}
 function tidyGroups(){const n=new Map();for(const p of design.parts)if(p.group!=null)n.set(p.group,(n.get(p.group)||0)+1);for(const p of design.parts)if(p.group!=null&&n.get(p.group)<2)delete p.group}
-function refresh(keepSim){if(sel>=design.parts.length)sel=-1;tidyGroups();
+function refresh(keepSim){if(sel>=design.parts.length)sel=-1;tidyGroups();densCache=null;
   const st=stats(M()),b=bbox(P()),w=b.x1-b.x0,h=b.y1-b.y0,hp=hoop();
   const min=Math.max(1,Math.round(st.st/(se()?400:750)));
   const rows=[['Size',`${mm(w)} × ${mm(h)} mm`],['Stitches',fmtN(st.st)],['Colors',st.co],['Parts',design.parts.filter(p=>!p.hidden).length],['Trims',fmtN(st.tr)],['Sew time',`about ${min} min`]];
@@ -735,11 +772,10 @@ function refresh(keepSim){if(sel>=design.parts.length)sel=-1;tidyGroups();
   $('fitHoop').hidden=ok;
   $('fname').textContent=fileFmt?`${fileName} · ${fileFmt}`:fileName;
   const R=runs(),ul=$('blocks');
-  ul.innerHTML=R.map((r,i)=>`<li class="${r.hidden?'off':''}"><input type="color" data-k="${i}" aria-label="Thread color ${i+1}"><div class="nm">Color ${i+1}<small>${threadName(r.color)} · ${fmtN(r.st)} st</small></div><div class="acts"><button data-a="up" data-k="${i}" aria-label="Sew color ${i+1} earlier" ${i?'':'disabled'}>↑</button><button data-a="dn" data-k="${i}" aria-label="Sew color ${i+1} later" ${i<R.length-1?'':'disabled'}>↓</button><button data-a="hide" data-k="${i}">${r.hidden?'Show':'Hide'}</button><button data-a="del" data-k="${i}" aria-label="Delete color ${i+1}">✕</button></div></li>`).join('');
-  ul.querySelectorAll('input[type=color]').forEach(inp=>inp.value=R[+inp.dataset.k].color);
+  ul.innerHTML=R.map((r,i)=>`<li class="${r.hidden?'off':''}"><button class="swbtn" data-a="color" data-k="${i}" style="background:${r.color}" aria-label="Color ${i+1}: ${threadName(r.color)}. Change"></button><div class="nm">Color ${i+1}<small>${threadName(r.color)} · ${fmtN(r.st)} st</small></div><div class="acts"><button data-a="up" data-k="${i}" aria-label="Sew color ${i+1} earlier" ${i?'':'disabled'}>↑</button><button data-a="dn" data-k="${i}" aria-label="Sew color ${i+1} later" ${i<R.length-1?'':'disabled'}>↓</button><button data-a="hide" data-k="${i}">${r.hidden?'Show':'Hide'}</button><button data-a="del" data-k="${i}" aria-label="Delete color ${i+1}">✕</button></div></li>`).join('');
   renderLayers();renderSel();
   simMax=Math.max(1,total());const sim=$('sim'),atEnd=+sim.value>=+sim.max;sim.max=simMax;if(!keepSim||atEnd)sim.value=simMax;
-  simLabel();updPct();gInfo();queueSave();$('undo').disabled=!undo.length;$('redo').disabled=!redo.length;draw()}
+  simLabel();updPct();gInfo();renderThreads();renderBaste();queueSave();$('undo').disabled=!undo.length;$('redo').disabled=!redo.length;draw()}
 function simLabel(){const v=+$('sim').value;$('simv').textContent=v>=simMax?'All stitches':`${fmtN(v)} of ${fmtN(simMax)}`}
 function updPct(){const b=bbox(tgt()),p=(+$('pct').value||100)/100,el=$('pctv');
   el.textContent=`New size ${mm((b.x1-b.x0)*p)} × ${mm((b.y1-b.y0)*p)} mm.`+(Math.abs(p-1)>.2?' Stitch count stays the same, so scaling more than 20% can leave gaps or bunch up the thread.':'');
@@ -772,6 +808,7 @@ $('blocks').addEventListener('input',e=>{const k=e.target.dataset.k;if(e.target.
   const r=runs()[+k];if(!r)return;for(let i=r.s;i<=r.e;i++)design.parts[i].color=e.target.value;draw()});
 $('blocks').addEventListener('change',e=>{if(e.target.type==='color'){editing=false;refresh(true)}});
 $('blocks').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const k=+t.dataset.k,a=t.dataset.a,R=runs(),r=R[k],Ps=design.parts;
+  if(a==='color'){openPalette(r.color,hex=>{for(let i=r.s;i<=r.e;i++)Ps[i].color=hex},`color ${k+1}`);return}
   if(a==='del'&&!r.hidden&&R.filter(x=>!x.hidden).length<=1){toast('A design needs at least one visible color');return}
   op(()=>{const swap=(x,y)=>{const A=Ps.slice(x.s,x.e+1),B=Ps.slice(y.s,y.e+1);Ps.splice(x.s,y.e-x.s+1,...B,...A)};
     if(a==='up')swap(R[k-1],r);if(a==='dn')swap(r,R[k+1]);
@@ -808,8 +845,6 @@ $('selGroup').onclick=()=>{if(measureMode)setMeasure(false);if(mode!=='hoop')set
 $('selUngroup').onclick=()=>{const g=cur().group,L=gLetter(g);op(()=>{for(const p of design.parts)if(p.group===g)delete p.group},`Ungrouped group ${L}`)};
 const nudge=(dx,dy)=>{const st=+$('step').value;op(()=>{for(const q of groupOf(sel))for(const p of q.pts){p.x+=dx*st;p.y+=dy*st}})};
 $('nudge').addEventListener('click',e=>{const b=e.target.closest('button[data-d]');if(!b)return;const[dx,dy]=b.dataset.d.split(',').map(Number);nudge(dx,dy)});
-$('selColor').addEventListener('input',e=>{if(sel<0)return;startEdit();cur().color=e.target.value;draw()});
-$('selColor').addEventListener('change',()=>{editing=false;refresh(true)});
 $('undo').onclick=()=>{if(!undo.length)return;redo.push(clone(design));design=undo.pop();editing=false;dirty=true;refresh(true)};
 $('redo').onclick=()=>{if(!redo.length)return;undo.push(clone(design));design=redo.pop();dirty=true;refresh(true)};
 document.addEventListener('keydown',e=>{
@@ -946,11 +981,67 @@ function buildTemplate(){const n=hoopNums(),b=bbox(P()),bcx=(b.x0+b.x1)/2,bcy=(b
   const by=H-12;svg+=`<path d="M10 ${by}h25.4M10 ${by-2}v4M35.4 ${by-2}v4" stroke="#141a30" stroke-width=".4"/>`+T(10,by-3.5,'1 inch')+`<path d="M60 ${by}h50M60 ${by-2}v4M110 ${by-2}v4" stroke="#141a30" stroke-width=".4"/>`+T(60,by-3.5,'5 cm')+T(118,by+1,'Measure these to check it printed at 100%');
   svg+='</svg>';
   const L=n.lay.n||'Center chest';
-  $('tpl').innerHTML=`<div class="tplhead"><b>${esc(fileName)}</b> · ${esc(L)} on a ${esc(gSize)} ${esc(GSPEC[gType].name.toLowerCase())} · design ${(n.w/25.4).toFixed(2)} × ${(n.h/25.4).toFixed(2)} in<br>Print at 100% (no “fit to page”). Lay the sheet on the shirt with the blue line on the collar seam and the ${n.lay.x?'solid blue vertical line':'dashed vertical line'} on the center fold, then poke or chalk through the red +.</div>${svg}`}
+  $('tpl').innerHTML=`<div class="tplhead"><b>${esc(fileName)}</b> · ${esc(L)} on a ${esc(gSize)} ${esc(GSPEC[gType].name.toLowerCase())} · design ${(n.w/25.4).toFixed(2)} × ${(n.h/25.4).toFixed(2)} in<br>Threads: ${esc(threadLine())}<br>Print at 100% (no “fit to page”). Lay the sheet on the shirt with the blue line on the collar seam and the ${n.lay.x?'solid blue vertical line':'dashed vertical line'} on the center fold, then poke or chalk through the red +.</div>${svg}`}
 $('tplPrint').onclick=()=>{buildTemplate();try{window.print()}catch(e){toast('Printing isn’t available here. Open the site in Safari or Chrome to print.')}};
 $('gMeas').onchange=e=>{gMeas=e.target.checked;views.garment.fit=true;try{localStorage.setItem('sfe-gmeas',gMeas?'1':'0')}catch(_){}draw()};
 
 window.SFE={get view(){return view},get meas(){return meas},buildTemplate};/* read-only hooks for tools/tests */
+
+/* Brother thread picker */
+let palApply=null,palEditing=false;
+function openPalette(current,apply,what){palApply=apply;const cur0=(current||'').toLowerCase();
+  $('palTitle').textContent=`Brother thread for ${what}`;
+  $('palGrid').innerHTML=PECT.map((t,i)=>t?`<button data-i="${i}" ${rgb2hex(t)===cur0?'aria-current="true"':''}><i style="background:${rgb2hex(t)}"></i>${esc(t[3])}</button>`:'').join('');
+  $('palCustom').value=current||'#000000';palEditing=false;
+  try{$('palDlg').showModal()}catch(e){$('palDlg').setAttribute('open','')}
+  const c=$('palGrid').querySelector('[aria-current=true]')||$('palGrid').querySelector('button');c&&c.focus()}
+function closePalette(){palApply=null;palEditing=false;try{$('palDlg').close()}catch(e){$('palDlg').removeAttribute('open')}}
+$('palGrid').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(!b||!palApply)return;const t=PECT[+b.dataset.i],hex=rgb2hex(t),f=palApply;
+  closePalette();op(()=>f(hex),`Thread set to ${t[3]}`)});
+$('palCustom').addEventListener('input',e=>{if(!palApply)return;if(!palEditing){push();palEditing=true}palApply(e.target.value);draw()});
+$('palCustom').addEventListener('change',()=>{if(palEditing){palEditing=false;refresh(true)}});
+$('palClose').onclick=closePalette;
+$('palDlg').addEventListener('click',e=>{if(e.target===$('palDlg'))closePalette()});
+$('palDlg').addEventListener('close',()=>{if(palEditing){palEditing=false;refresh(true)}palApply=null});
+$('selColor').onclick=()=>{if(sel<0)return;const p=cur();openPalette(p.color,hex=>{p.color=hex},pname(sel))};
+
+/* thread order: the color stops the machine will ask for */
+function renderThreads(){const B=M().blocks,spm=se()?400:750;
+  $('threads').innerHTML=B.map(b=>{const n=b.pts.reduce((k,q)=>k+(q.c===ST),0);return`<li><span class="sw" style="background:${b.color}"></span><span>${esc(threadName(b.color))}</span><small>${fmtN(n)} st · ${Math.max(1,Math.round(n/spm))} min</small></li>`}).join('');
+  $('threadHint').textContent=`${B.length} thread${B.length===1?'':'s'}, ${Math.max(0,B.length-1)} color change${B.length===2?'':'s'}. ${se()?'The SE700 stops and shows each thread name in this order.':'Your machine stops for each color in this order.'}`}
+const threadLine=()=>M().blocks.map((b,i)=>`${i+1} ${threadName(b.color)}`).join(' · ');
+
+/* stitch density: needle holes per square mm in 2 × 2 mm cells */
+let densOn=false,densCache=null;
+function densityGrid(){if(densCache)return densCache;const C=20,m=new Map();
+  for(const pt of design.parts){if(pt.hidden)continue;for(const p of pt.pts)if(p.c===ST){const k=Math.floor(p.x/C)+','+Math.floor(p.y/C);m.set(k,(m.get(k)||0)+1)}}
+  let max=0;const cells=[];for(const[k,c]of m){const d=c/4;if(d>max)max=d;if(d>=3){const[i,j]=k.split(',').map(Number);cells.push([i*C,j*C,d])}}
+  return densCache={cells,max,C}}
+function drawDensity(){if(!densOn||mode!=='hoop')return;const{cells,C}=densityGrid(),s=view.s;
+  for(const[x,y,d]of cells){ctx.fillStyle=d>=4.5?'rgba(220,30,40,.55)':'rgba(255,150,0,.45)';ctx.fillRect(view.ox+x*s,view.oy+y*s,C*s+.5,C*s+.5)}}
+$('dens').onchange=e=>{densOn=e.target.checked;$('densKey').hidden=!densOn;draw();if(densOn){const{max,cells}=densityGrid();toast(cells.length?`Densest spot: ${max.toFixed(1)} needle holes per mm². Orange and red areas may pucker or break thread.`:`No dense areas. Densest spot: ${max.toFixed(1)} needle holes per mm².`,5000)}};
+
+/* play the stitch-out */
+let playing=0;
+const playIcon=on=>{$('play').innerHTML=on?'<svg viewBox="0 0 24 24"><path d="M7 5h3v14H7zM14 5h3v14h-3z"/></svg>':'<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>';$('play').setAttribute('aria-label',on?'Pause the stitch-out':'Play the stitch-out')};
+function stopPlay(){if(playing){cancelAnimationFrame(playing);playing=0;playIcon(false)}}
+$('play').onclick=()=>{if(playing){stopPlay();return}const sim=$('sim'),max=+sim.max;if(+sim.value>=max)sim.value=0;
+  const per=Math.max(1,max/(9*60));playIcon(true);
+  const step=()=>{const v=Math.min(max,+sim.value+per);sim.value=v;simLabel();draw();if(v>=max){stopPlay();return}playing=requestAnimationFrame(step)};playing=requestAnimationFrame(step)};
+$('sim').addEventListener('pointerdown',stopPlay);
+
+/* basting box */
+function renderBaste(){$('baste').textContent=design.parts.some(p=>p.basting)?'Remove basting box':'Add basting box'}
+$('baste').onclick=()=>{const ex=design.parts.findIndex(p=>p.basting);
+  if(ex>=0){op(()=>{design.parts.splice(ex,1)},'Basting box removed');return}
+  const vis=design.parts.filter(p=>!p.hidden&&!p.basting);if(!vis.length)return;
+  const b=bbox({blocks:vis}),hp=hoop(),cx=(b.x0+b.x1)/2,cy=(b.y0+b.y1)/2,w=(b.x1-b.x0)/2,h=(b.y1-b.y0)/2;
+  const hx=Math.min(w+50,hp.w/2-10),hy=Math.min(h+50,hp.h/2-10);
+  if(hx<w+10||hy<h+10){toast('There isn’t room for a basting box: the design nearly fills the hoop.',5000);return}
+  const corners=[[cx-hx,cy-hy],[cx+hx,cy-hy],[cx+hx,cy+hy],[cx-hx,cy+hy],[cx-hx,cy-hy]],pts=[{x:corners[0][0],y:corners[0][1],c:JUMP}];
+  for(let i=1;i<corners.length;i++){const[a,c]=[corners[i-1],corners[i]],n=Math.max(1,Math.round(Math.hypot(c[0]-a[0],c[1]-a[1])/50));for(let k=1;k<=n;k++)pts.push({x:a[0]+(c[0]-a[0])*k/n,y:a[1]+(c[1]-a[1])*k/n,c:ST})}
+  pts.push({x:corners[0][0],y:corners[0][1],c:TRIM});
+  op(()=>{const np={color:'#a8a8a8',hidden:false,name:'Basting box',basting:true,pts};design.parts.unshift(np)},`Basting box added ${((hx-w)/10).toFixed(0)} mm outside the design. It sews first.`)};
 /* tabs */
 const TABS=['design','layers','adjust','save'];
 function showTab(n,focus){TABS.forEach(t=>{const on=t===n;$('t-'+t).setAttribute('aria-selected',on);$('t-'+t).tabIndex=on?0:-1;$('p-'+t).hidden=!on});if(focus)$('t-'+n).focus();try{localStorage.setItem('sfe-tab',n)}catch(e){}}
@@ -974,7 +1065,7 @@ let leaving=false;addEventListener('beforeunload',e=>{if(dirty&&!leaving){e.prev
 const DB=(()=>{let pr;return()=>pr||(pr=new Promise((res,rej)=>{const r=indexedDB.open('stitch-editor',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}))})();
 const idb=(m,fn)=>DB().then(db=>new Promise((res,rej)=>{const t=db.transaction('kv',m),r=fn(t.objectStore('kv'));t.oncomplete=()=>res(r&&r.result);t.onerror=()=>rej(t.error)}));
 let saveT=0,restored=false;
-const saveNow=()=>{clearTimeout(saveT);const data={v:1,fileName,fileFmt,dirty,parts:design.parts.map(p=>({color:p.color,hidden:!!p.hidden,name:p.name,group:p.group,pts:p.pts}))};
+const saveNow=()=>{clearTimeout(saveT);const data={v:1,fileName,fileFmt,dirty,parts:design.parts.map(p=>({color:p.color,hidden:!!p.hidden,name:p.name,group:p.group,basting:p.basting,pts:p.pts}))};
   return idb('readwrite',st=>st.put(data,'last')).catch(()=>{})};
 function queueSave(){if(!restored)return;clearTimeout(saveT);saveT=setTimeout(saveNow,700)}
 const sampleDesign=()=>{const d=fromBlocks(sample()),[r,a,b,o]=d.parts;a.pts.push({x:a.pts[a.pts.length-1].x,y:a.pts[a.pts.length-1].y,c:TRIM},...b.pts);return{parts:[r,a,o]}};
