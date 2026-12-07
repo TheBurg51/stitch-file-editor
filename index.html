@@ -103,6 +103,11 @@ input[type=range]{flex:1;width:auto;accent-color:var(--sel);min-height:44px}
 .selbar input[type=text]{width:100%;font-weight:700;background:var(--card)}
 .selbar small{color:var(--mut);font-size:13px;padding-left:2px}
 .selbar .grp{display:flex;gap:4px}
+.selbar .grpinfo{color:var(--selc);font-weight:600}
+.gtag{display:inline-block;font-size:12px;font-weight:700;color:#fff;background:var(--sel);border-radius:6px;padding:0 6px;margin-left:6px;vertical-align:1px}
+.blocks li.ingrp{box-shadow:inset 4px 0 0 var(--sel)}
+.blocks li.sel.ingrp{box-shadow:inset 0 0 0 2px var(--sel),inset 6px 0 0 var(--sel)}
+#selMerge.confirm{border-color:var(--warn);color:var(--warn);white-space:normal;text-align:left;line-height:1.2;padding:6px 12px}
 .modebar{position:absolute;top:10px;left:50%;transform:translateX(-50%);display:flex;gap:10px;align-items:center;background:var(--ink);color:var(--bg);padding:6px 6px 6px 14px;border-radius:12px;font-size:15px;width:max-content;max-width:calc(100% - 20px)}
 .modebar button{background:transparent;color:inherit;border-color:currentColor;min-height:40px}
 .fig.lasso{cursor:crosshair}
@@ -142,12 +147,12 @@ input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
     <div class="bar topbar"><div class="seg" role="group" aria-label="Preview mode"><button id="mHoop" aria-pressed="true">In the hoop</button><button id="mGar" aria-pressed="false">On a garment</button></div><span class="sp"></span>
       <button class="ic" id="undo" aria-label="Undo" title="Undo"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg></button>
       <button class="ic" id="redo" aria-label="Redo" title="Redo"><svg viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h3"/></svg></button></div>
-    <div class="fig" id="fig"><canvas id="cv" role="img" aria-label="Embroidery preview. Tap a part to select it."></canvas><span class="drophint" id="drophint">Drop a DST, EXP, JEF, PES or PEC file here to open it</span><div class="modebar" id="modebar" hidden><span>Draw a loop around the stitches to split off</span><button id="modeCancel">Cancel</button></div></div>
+    <div class="fig" id="fig"><canvas id="cv" role="img" aria-label="Embroidery preview. Tap a part to select it."></canvas><span class="drophint" id="drophint">Drop a DST, EXP, JEF, PES or PEC file here to open it</span><div class="modebar" id="modebar" hidden><span id="modeText">Draw a loop around the stitches to split off</span><button id="modeCancel">Cancel</button></div></div>
     <div class="selbar" id="selBar" hidden>
-      <div class="row"><input type="color" id="selColor" aria-label="Thread color of the selected part"><div class="nmw"><input type="text" id="selNameIn" aria-label="Part name" maxlength="40"><small id="selInfo"></small></div><button id="selNone">Done</button></div>
+      <div class="row"><input type="color" id="selColor" aria-label="Thread color of the selected part"><div class="nmw"><input type="text" id="selNameIn" aria-label="Part name" maxlength="40"><small id="selInfo"></small><small id="selGroupInfo" class="grpinfo" hidden></small></div><button id="selNone">Done</button></div>
       <div class="row"><span class="meta">Order</span><div class="grp"><button class="ic" id="toBack" aria-label="Send to back" title="To back (sews first)"><svg viewBox="0 0 24 24"><path d="M12 5v12"/><path d="m7 12 5 5 5-5"/><path d="M5 20h14"/></svg></button><button class="ic" id="back" aria-label="Send backward" title="Back"><svg viewBox="0 0 24 24"><path d="M12 5v14"/><path d="m7 14 5 5 5-5"/></svg></button><button class="ic" id="fwd" aria-label="Bring forward" title="Forward"><svg viewBox="0 0 24 24"><path d="M12 19V5"/><path d="m7 10 5-5 5 5"/></svg></button><button class="ic" id="toFront" aria-label="Bring to front" title="To front (sews last)"><svg viewBox="0 0 24 24"><path d="M12 19V7"/><path d="m7 12 5-5 5 5"/><path d="M5 4h14"/></svg></button></div>
         <span class="meta">Move</span><div class="grp" id="nudge"><button class="ic" data-d="-1,0" aria-label="Move left">←</button><button class="ic" data-d="0,-1" aria-label="Move up">↑</button><button class="ic" data-d="0,1" aria-label="Move down">↓</button><button class="ic" data-d="1,0" aria-label="Move right">→</button></div><select id="step" aria-label="Move distance"><option value="5">0.5 mm</option><option value="10" selected>1 mm</option><option value="50">5 mm</option></select></div>
-      <div class="row"><button id="selResize">Resize or rotate</button><button id="splitArea">Split off area</button><button id="breakApart">Break apart</button><button id="selDup">Duplicate</button><button id="selMerge">Merge with part below</button></div>
+      <div class="row"><button id="selResize">Resize or rotate</button><button id="splitArea">Split off area</button><button id="breakApart">Break apart</button><button id="selDup">Duplicate</button><button id="selMerge">Merge with part below</button><button id="selGroup">Group with…</button><button id="selUngroup" hidden>Ungroup</button></div>
       <div class="row"><button id="selCut">Cut</button><button id="selCopy">Copy</button><button id="selHide">Hide</button><button id="selDel" class="danger">Delete</button></div>
     </div>
     <div class="bar"><button class="ic" id="zout" aria-label="Zoom out">−</button><button id="zfit">Fit</button><button class="ic" id="zin" aria-label="Zoom in">+</button><span class="sp"></span><label class="chk" id="jumprow"><input type="checkbox" id="jumps">Show jumps</label></div>
@@ -217,7 +222,7 @@ input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
     </div>
   </aside>
 </main>
-<footer class="foot">Stitch File Editor v1.10 · Your files never leave your device: everything runs in the browser. · <a href="https://github.com/TheBurg51/stitch-file-editor">Source on GitHub</a></footer>
+<footer class="foot">Stitch File Editor v1.11 · Your files never leave your device: everything runs in the browser. · <a href="https://github.com/TheBurg51/stitch-file-editor">Source on GitHub</a></footer>
 <div id="ptr" role="status" aria-label="Pull to refresh" hidden><svg viewBox="0 0 24 24"><path d="M12 5v14"/><path d="m6 13 6 6 6-6"/></svg></div>
 <div id="toast" role="status"></div>
 <script>
@@ -454,10 +459,13 @@ function toBlocks(parts){const bl=[];
   return{blocks:bl}}
 //CORE-END
 const $=id=>document.getElementById(id);
-const clone=d=>({parts:d.parts.map(b=>({color:b.color,hidden:!!b.hidden,name:b.name,pts:b.pts.map(p=>({x:p.x,y:p.y,c:p.c}))}))});
+const clone=d=>({parts:d.parts.map(b=>({color:b.color,hidden:!!b.hidden,name:b.name,group:b.group,pts:b.pts.map(p=>({x:p.x,y:p.y,c:p.c}))}))});
 let clip=null,design=(()=>{const d=fromBlocks(sample()),[r,a,b,o]=d.parts;a.pts.push({x:a.pts[a.pts.length-1].x,y:a.pts[a.pts.length-1].y,c:TRIM},...b.pts);return{parts:[r,a,o]}})(),fileName='sample-badge',fileFmt='Sample design',undo=[],redo=[],simMax=1,sel=-1,editing=false;
 const P=()=>({blocks:design.parts}),M=()=>toBlocks(design.parts),cur=()=>design.parts[sel];
-let xT='design',dirty=false;const tgt=()=>xT==='part'&&sel>=0?{blocks:[cur()]}:P();
+let xT='design',dirty=false,groupPick=false;
+const groupOf=i=>{const p=design.parts[i];return p&&p.group!=null?design.parts.filter(q=>q.group===p.group):p?[p]:[]};
+const gLetter=g=>{const ids=[...new Set(design.parts.map(p=>p.group).filter(v=>v!=null))];const k=ids.indexOf(g);return k<0?'':String.fromCharCode(65+k%26)+(k>=26?Math.floor(k/26):'')};
+const tgt=()=>xT==='part'&&sel>=0?{blocks:groupOf(sel)}:P();
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pname=i=>design.parts[i].name||`Part ${i+1}`;
 let view={s:1,ox:0,oy:0,fit:true};const views={hoop:view,garment:{s:1,ox:0,oy:0,fit:true}};
@@ -625,11 +633,12 @@ function draw(){const dpr=devicePixelRatio||1,W=cv.clientWidth,H=cv.clientHeight
   const lw=Math.max(.8,4*s),show=$('jumps').checked;let budget=+$('sim').value;
   ctx.lineCap='round';ctx.lineJoin='round';
   design.parts.forEach((pt,i)=>{if(pt.hidden||budget<=0)return;const n=Math.min(budget,pt.pts.length);budget-=pt.pts.length;
-    const[path,jp]=partPath(pt.pts,n,ox,oy,s);ctx.globalAlpha=sel>=0&&i!==sel?.3:1;
+    const[path,jp]=partPath(pt.pts,n,ox,oy,s);ctx.globalAlpha=sel>=0&&i!==sel&&!(cur().group!=null&&pt.group===cur().group)?.3:1;
     if(show){ctx.strokeStyle=isDark(fabric)?'rgba(255,255,255,.6)':'rgba(40,50,90,.55)';ctx.lineWidth=1;ctx.setLineDash([3,3]);ctx.stroke(jp);ctx.setLineDash([])}
     strokeThread(ctx,path,pt.color,lw)});
   ctx.globalAlpha=1;
   if(lasso&&lasso.length>1){ctx.beginPath();lasso.forEach((q,k)=>k?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]));ctx.closePath();ctx.fillStyle='rgba(230,57,70,.10)';ctx.fill();ctx.lineWidth=2;ctx.strokeStyle='#e63946';ctx.setLineDash([6,4]);ctx.stroke();ctx.setLineDash([])}
+  if(sel>=0&&groupOf(sel).length>1){const q=bbox({blocks:groupOf(sel)}),x=ox+q.x0*s-14,y=oy+q.y0*s-14,w=(q.x1-q.x0)*s+28,h=(q.y1-q.y0)*s+28;ctx.lineWidth=4;ctx.strokeStyle='#fff';ctx.strokeRect(x,y,w,h);ctx.lineWidth=2.5;ctx.strokeStyle='#2f43a0';ctx.setLineDash([2,4]);ctx.strokeRect(x,y,w,h);ctx.setLineDash([])}
   if(sel>=0&&!cur().hidden){const q=bbox({blocks:[cur()]}),x=ox+q.x0*s-8,y=oy+q.y0*s-8,w=(q.x1-q.x0)*s+16,h=(q.y1-q.y0)*s+16;
     ctx.lineWidth=3;ctx.strokeStyle='#fff';ctx.strokeRect(x,y,w,h);ctx.lineWidth=2;ctx.strokeStyle='#2f43a0';ctx.setLineDash([6,4]);ctx.strokeRect(x,y,w,h);ctx.setLineDash([])}}
 function thumb(c,pt){const g=c.getContext('2d'),q=bbox({blocks:[{pts:pt.pts}]}),w=Math.max(q.x1-q.x0,1),h=Math.max(q.y1-q.y0,1),k=Math.min(72/w,72/h);
@@ -640,20 +649,24 @@ function runs(){const r=[];
   for(const x of r){const ps=design.parts.slice(x.s,x.e+1);x.hidden=ps.every(p=>p.hidden);x.st=ps.reduce((n,p)=>n+(p.hidden?0:stc(p)),0)}
   return r}
 function renderLayers(){const ul=$('layers'),n=design.parts.length,order=design.parts.map((p,i)=>i).reverse();
-  ul.innerHTML=order.map(i=>{const p=design.parts[i];return`<li data-i="${i}" tabindex="0" class="${i===sel?'sel ':''}${p.hidden?'off':''}" aria-label="${esc(pname(i))}"><canvas width="88" height="88"></canvas><div class="nm">${esc(pname(i))}<small>${threadName(p.color)} · ${fmtN(stc(p))} st</small></div><div class="acts"><button data-a="fwd" ${i<n-1?'':'disabled'} aria-label="Move ${esc(pname(i))} forward">↑</button><button data-a="back" ${i?'':'disabled'} aria-label="Move ${esc(pname(i))} back">↓</button><button data-a="hide">${p.hidden?'Show':'Hide'}</button></div></li>`}).join('');
+  ul.innerHTML=order.map(i=>{const p=design.parts[i];return`<li data-i="${i}" tabindex="0" class="${i===sel?'sel ':''}${p.hidden?'off ':''}${p.group!=null?'ingrp':''}" aria-label="${esc(pname(i))}"><canvas width="88" height="88"></canvas><div class="nm">${esc(pname(i))}${p.group!=null?`<span class="gtag" title="Group ${gLetter(p.group)}">Group ${gLetter(p.group)}</span>`:''}<small>${threadName(p.color)} · ${fmtN(stc(p))} st</small></div><div class="acts"><button data-a="fwd" ${i<n-1?'':'disabled'} aria-label="Move ${esc(pname(i))} forward">↑</button><button data-a="back" ${i?'':'disabled'} aria-label="Move ${esc(pname(i))} back">↓</button><button data-a="hide">${p.hidden?'Show':'Hide'}</button></div></li>`}).join('');
   ul.querySelectorAll('canvas').forEach(c=>thumb(c,design.parts[+c.parentNode.dataset.i]))}
 function scrollToSel(){const ul=$('layers'),li=ul.querySelector('li.sel');if(!li)return;
   if(li.offsetTop<ul.scrollTop||li.offsetTop+li.offsetHeight>ul.scrollTop+ul.clientHeight)ul.scrollTop=li.offsetTop-8}
 function renderSel(){const on=sel>=0&&mode==='hoop';$('selBar').hidden=!on;$('pasteRow').hidden=!clip;if(clip){$('paste').textContent=sel>=0?'Paste above selected':'Paste on top';$('pasteInfo').textContent=`Clipboard: ${clip.label}`}
   if(sel<0&&xT==='part')xT='design';
   $('xDesign').setAttribute('aria-pressed',xT==='design');$('xPart').setAttribute('aria-pressed',xT==='part');$('xPart').disabled=sel<0;
-  $('xtarget').textContent=xT==='part'&&sel>=0?`Changes below apply only to ${pname(sel)}.`:sel>=0?`Changes below apply to the whole design. Pick Selected part to change only ${pname(sel)}.`:'Changes below apply to the whole design. Select a part to change just that part.';
+  const gs=sel>=0?groupOf(sel).length:0,gname=gs>1?`group ${gLetter(cur().group)} (${gs} parts)`:sel>=0?pname(sel):'';
+  $('xPart').textContent=gs>1?'Selected group':'Selected part';
+  $('xtarget').textContent=xT==='part'&&sel>=0?`Changes below apply only to ${gname}.`:sel>=0?`Changes below apply to the whole design. Pick ${gs>1?'Selected group':'Selected part'} to change only ${gname}.`:'Changes below apply to the whole design. Select a part to change just that part.';
   if(!on)return;const p=cur(),below=design.parts[sel-1];
   $('selColor').value=p.color;if(document.activeElement!==$('selNameIn'))$('selNameIn').value=pname(sel);$('selInfo').textContent=`${threadName(p.color)} · ${fmtN(stc(p))} stitches · sews ${sel+1} of ${design.parts.length}`;
   $('selHide').textContent=p.hidden?'Show':'Hide';$('fwd').disabled=$('toFront').disabled=sel===design.parts.length-1;$('back').disabled=$('toBack').disabled=sel===0;
-  $('selMerge').disabled=!below||below.color.toLowerCase()!==p.color.toLowerCase();
-  $('selMerge').title=$('selMerge').disabled?'Only parts of the same color can merge':''}
-function refresh(keepSim){if(sel>=design.parts.length)sel=-1;
+  resetMerge();$('selMerge').disabled=!below;
+  const g=groupOf(sel);$('selUngroup').hidden=g.length<2;$('selGroup').textContent=g.length>1?'Add to group…':'Group with…';
+  $('selGroupInfo').hidden=g.length<2;$('selGroupInfo').textContent=g.length>1?`In group ${gLetter(p.group)} with ${g.length-1} other part${g.length>2?'s':''}: move, resize, rotate and mirror apply to the whole group.`:''}
+function tidyGroups(){const n=new Map();for(const p of design.parts)if(p.group!=null)n.set(p.group,(n.get(p.group)||0)+1);for(const p of design.parts)if(p.group!=null&&n.get(p.group)<2)delete p.group}
+function refresh(keepSim){if(sel>=design.parts.length)sel=-1;tidyGroups();
   const st=stats(M()),b=bbox(P()),w=b.x1-b.x0,h=b.y1-b.y0,hp=hoop();
   const min=Math.max(1,Math.round(st.st/(se()?400:750)));
   const rows=[['Size',`${mm(w)} × ${mm(h)} mm`],['Stitches',fmtN(st.st)],['Colors',st.co],['Parts',design.parts.filter(p=>!p.hidden).length],['Trims',fmtN(st.tr)],['Sew time',`about ${min} min`]];
@@ -677,8 +690,11 @@ function updPct(){const b=bbox(tgt()),p=(+$('pct').value||100)/100,el=$('pctv');
   el.textContent=`New size ${mm((b.x1-b.x0)*p)} × ${mm((b.y1-b.y0)*p)} mm.`+(Math.abs(p-1)>.2?' Stitch count stays the same, so scaling more than 20% can leave gaps or bunch up the thread.':'');
   el.classList.toggle('warn',Math.abs(p-1)>.2)}
 function op(f,msg){const so=cur();push();const r=f();const t=r&&r.pts?r:so;sel=t?design.parts.indexOf(t):-1;refresh(true);if(msg)toast(msg)}
-function select(i){sel=i;refresh(true);if(i>=0)scrollToSel()}
-const who=()=>xT==='part'&&sel>=0?pname(sel):'Design';
+function select(i){
+  if(groupPick){if(i<0||i===sel)return;const a=cur(),b=design.parts[i],ga=a.group,gb=b.group;endGroupPick();
+    op(()=>{const g=ga!=null?ga:gb!=null?gb:Date.now()%1e9;for(const p of design.parts)if(p===a||p===b||(ga!=null&&p.group===ga)||(gb!=null&&p.group===gb))p.group=g;return a},`Grouped ${pname(design.parts.indexOf(a))} and ${pname(i)}: they now move and resize together`);return}
+  sel=i;refresh(true);if(i>=0)scrollToSel()}
+const who=()=>xT==='part'&&sel>=0?(groupOf(sel).length>1?`Group ${gLetter(cur().group)}`:pname(sel)):'Design';
 $('doScale').onclick=()=>{const p=(+$('pct').value||100)/100;if(p<=0||p===1)return;op(()=>xformPts(tgt(),(x,y)=>[x*p,y*p]),`${who()} scaled to ${Math.round(p*100)}%`);$('pct').value=100;updPct()};
 $('pct').oninput=updPct;
 const rot=d=>{const a=d*Math.PI/180,c=Math.cos(a),s=Math.sin(a);op(()=>xformPts(tgt(),(x,y)=>[x*c-y*s,x*s+y*c]),`${who()} rotated ${d}°`)};
@@ -721,14 +737,21 @@ $('toFront').onclick=()=>op(()=>move(sel,design.parts.length-1),'Moved to the fr
 $('toBack').onclick=()=>op(()=>move(sel,0),'Moved to the back: it now sews first');
 $('selHide').onclick=()=>op(()=>{cur().hidden=!cur().hidden});
 $('selDup').onclick=()=>op(()=>{const c=clone({parts:[cur()]}).parts[0];c.name=`${pname(sel)} copy`;for(const p of c.pts){p.x+=50;p.y+=50}design.parts.splice(sel+1,0,c);return c},'Duplicated 5 mm down and right');
-$('selMerge').onclick=()=>op(()=>{const a=design.parts[sel-1],b=cur();a.pts.push({x:a.pts[a.pts.length-1].x,y:a.pts[a.pts.length-1].y,c:TRIM},...b.pts);a.hidden=a.hidden&&b.hidden;design.parts.splice(sel,1);return a},'Merged into one part');
+function resetMerge(){const m=$('selMerge');clearTimeout(m.t);delete m.dataset.ok;m.classList.remove('confirm');m.textContent='Merge with part below'}
+$('selMerge').addEventListener('click',e=>{const a=design.parts[sel-1],b=cur(),m=$('selMerge');if(!a)return;
+  if(a.color.toLowerCase()!==b.color.toLowerCase()&&!m.dataset.ok){e.stopImmediatePropagation();m.dataset.ok=1;m.classList.add('confirm');
+    m.textContent=`Different threads. Tap again to sew ${pname(sel)} in ${threadName(a.color)} and merge`;clearTimeout(m.t);m.t=setTimeout(resetMerge,6000)}},true);
+$('selMerge').onclick=()=>op(()=>{const a=design.parts[sel-1],b=cur();if(a.group==null&&b.group!=null)a.group=b.group;a.pts.push({x:a.pts[a.pts.length-1].x,y:a.pts[a.pts.length-1].y,c:TRIM},...b.pts);a.hidden=a.hidden&&b.hidden;design.parts.splice(sel,1);return a},'Merged into one part');
 const toClip=()=>{const p=cur();clip={part:clone({parts:[p]}).parts[0],label:`${threadName(p.color)}, ${fmtN(stc(p))} stitches`}};
 const canRemove=()=>cur().hidden||design.parts.filter(p=>!p.hidden).length>1;
 $('selCopy').onclick=()=>{toClip();renderSel();toast('Copied. Paste it here or into another design you open.')};
 $('selCut').onclick=()=>{if(!canRemove()){toast('A design needs at least one visible part');return}toClip();op(()=>{design.parts.splice(sel,1)},`Cut. Paste it from the Layers tab, here or in another design you open.`)};
 $('paste').onclick=()=>{if(!clip)return;op(()=>{const c=clone({parts:[clip.part]}).parts[0];c.hidden=false;design.parts.splice(sel>=0?sel+1:design.parts.length,0,c);return c},'Pasted in its original spot. Use Move to place it.')};
 $('selDel').onclick=()=>{if(!cur().hidden&&design.parts.filter(p=>!p.hidden).length<=1){toast('A design needs at least one visible part');return}const n=sel+1;op(()=>{design.parts.splice(sel,1)},`Deleted part ${n}`)};
-const nudge=(dx,dy)=>{const st=+$('step').value;op(()=>{for(const p of cur().pts){p.x+=dx*st;p.y+=dy*st}})};
+function endGroupPick(){groupPick=false;$('modebar').hidden=true;$('modeText').textContent='Draw a loop around the stitches to split off'}
+$('selGroup').onclick=()=>{if(mode!=='hoop')setMode('hoop');groupPick=true;$('modeText').textContent=`Tap another part to group it with ${pname(sel)}`;$('modebar').hidden=false;toast('Tap a part in the preview or the Layers list')};
+$('selUngroup').onclick=()=>{const g=cur().group,L=gLetter(g);op(()=>{for(const p of design.parts)if(p.group===g)delete p.group},`Ungrouped group ${L}`)};
+const nudge=(dx,dy)=>{const st=+$('step').value;op(()=>{for(const q of groupOf(sel))for(const p of q.pts){p.x+=dx*st;p.y+=dy*st}})};
 $('nudge').addEventListener('click',e=>{const b=e.target.closest('button[data-d]');if(!b)return;const[dx,dy]=b.dataset.d.split(',').map(Number);nudge(dx,dy)});
 $('selColor').addEventListener('input',e=>{if(sel<0)return;startEdit();cur().color=e.target.value;draw()});
 $('selColor').addEventListener('change',()=>{editing=false;refresh(true)});
@@ -742,7 +765,7 @@ document.addEventListener('keydown',e=>{
   if((e.ctrlKey||e.metaKey)&&'xc'.includes(e.key.toLowerCase())&&e.key.length===1){e.preventDefault();$(e.key.toLowerCase()==='x'?'selCut':'selCopy').click();return}
   const k={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
   if(k&&!e.target.closest('#layers')){e.preventDefault();nudge(...k);return}
-  if(e.key==='Escape'){if(splitMode)endSplit();else select(-1)}
+  if(e.key==='Escape'){if(groupPick)endGroupPick();else if(splitMode)endSplit();else select(-1)}
   if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();$('selDel').click()}});
 /* preview: pan, zoom, tap to select */
 const zoom=(f,x,y)=>{if(x==null){x=cv.clientWidth/2;y=cv.clientHeight/2}view.fit=false;view.ox=x-(x-view.ox)*f;view.oy=y-(y-view.oy)*f;view.s*=f;draw()};
@@ -756,17 +779,17 @@ function hitTest(mx,my){const s=view.s,x=(mx-view.ox)/s,y=(my-view.oy)/s,t=Math.
   return-1}
 let splitMode=false,lasso=null;
 function endSplit(){splitMode=false;lasso=null;$('modebar').hidden=true;fig.classList.remove('lasso');draw()}
-$('splitArea').onclick=()=>{if(mode!=='hoop')setMode('hoop');if(cur().hidden){toast('Show the part first');return}splitMode=true;lasso=null;$('modebar').hidden=false;fig.classList.add('lasso');toast('Draw a loop around the shape')};
-$('modeCancel').onclick=endSplit;
+$('splitArea').onclick=()=>{if(mode!=='hoop')setMode('hoop');if(cur().hidden){toast('Show the part first');return}splitMode=true;lasso=null;$('modeText').textContent='Draw a loop around the stitches to split off';$('modebar').hidden=false;fig.classList.add('lasso');toast('Draw a loop around the shape')};
+$('modeCancel').onclick=()=>{if(groupPick)endGroupPick();else endSplit()};
 function finishLasso(){const poly=lasso.map(q=>[(q[0]-view.ox)/view.s,(q[1]-view.oy)/view.s]);endSplit();
   if(poly.length<3)return;const p=cur(),[A,B]=splitRegion(p.pts,q=>inPoly(q.x,q.y,poly)),has=a=>a.some(q=>q.c===ST);
   if(!has(B)){toast('No stitches of this part inside the loop');return}
   if(!has(A)){toast('The whole part is inside the loop, so there is nothing to split');return}
   const n=B.filter(q=>q.c===ST).length;
-  op(()=>{p.pts=A;const np={color:p.color,hidden:false,pts:B};design.parts.splice(sel+1,0,np);return np},`Split off ${fmtN(n)} stitches into a new part`)}
+  op(()=>{p.pts=A;const np={color:p.color,hidden:false,group:p.group,pts:B};design.parts.splice(sel+1,0,np);return np},`Split off ${fmtN(n)} stitches into a new part`)}
 $('breakApart').onclick=()=>{const p=cur(),pieces=splitPts(p.pts,true).map(norm).filter(a=>a.some(q=>q.c===ST));
   if(pieces.length<2){toast('No jumps inside this part. Use Split off area and draw around the shape.');return}
-  op(()=>{const np=pieces.map(pts=>({color:p.color,hidden:p.hidden,pts}));design.parts.splice(sel,1,...np);return np[0]},`Broke into ${pieces.length} parts`)};
+  op(()=>{const np=pieces.map(pts=>({color:p.color,hidden:p.hidden,group:p.group,pts}));design.parts.splice(sel,1,...np);return np[0]},`Broke into ${pieces.length} parts`)};
 const ptrs=new Map();let pinch=0,tap=null;
 cv.addEventListener('pointerdown',e=>{if(splitMode){cv.setPointerCapture(e.pointerId);const r=cv.getBoundingClientRect();lasso=[[e.clientX-r.left,e.clientY-r.top]];return}cv.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});tap=ptrs.size===1?{x:e.clientX,y:e.clientY}:null});
 cv.addEventListener('pointermove',e=>{if(splitMode){if(lasso){const r=cv.getBoundingClientRect();lasso.push([e.clientX-r.left,e.clientY-r.top]);draw()}return}const p=ptrs.get(e.pointerId);if(!p)return;
@@ -829,7 +852,7 @@ let leaving=false;addEventListener('beforeunload',e=>{if(dirty&&!leaving){e.prev
 const DB=(()=>{let pr;return()=>pr||(pr=new Promise((res,rej)=>{const r=indexedDB.open('stitch-editor',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}))})();
 const idb=(m,fn)=>DB().then(db=>new Promise((res,rej)=>{const t=db.transaction('kv',m),r=fn(t.objectStore('kv'));t.oncomplete=()=>res(r&&r.result);t.onerror=()=>rej(t.error)}));
 let saveT=0,restored=false;
-const saveNow=()=>{clearTimeout(saveT);const data={v:1,fileName,fileFmt,dirty,parts:design.parts.map(p=>({color:p.color,hidden:!!p.hidden,name:p.name,pts:p.pts}))};
+const saveNow=()=>{clearTimeout(saveT);const data={v:1,fileName,fileFmt,dirty,parts:design.parts.map(p=>({color:p.color,hidden:!!p.hidden,name:p.name,group:p.group,pts:p.pts}))};
   return idb('readwrite',st=>st.put(data,'last')).catch(()=>{})};
 function queueSave(){if(!restored)return;clearTimeout(saveT);saveT=setTimeout(saveNow,700)}
 const sampleDesign=()=>{const d=fromBlocks(sample()),[r,a,b,o]=d.parts;a.pts.push({x:a.pts[a.pts.length-1].x,y:a.pts[a.pts.length-1].y,c:TRIM},...b.pts);return{parts:[r,a,o]}};

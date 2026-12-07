@@ -9,7 +9,7 @@ Open machine embroidery files in your browser, edit them, fit them to a Brother 
 - **Opens** DST, EXP, JEF, PES and PEC files (PES files keep their Brother thread colors).
 - **Saves** PES (Brother), DST (Tajima) and EXP (Melco). The PES writer is byte-for-byte identical to pyembroidery's for the same stitches, and long stitches are split to fit each format's limits.
 - **Brother SE700 mode** (the default): locks the 4 × 4 in (10 × 10 cm) hoop, checks the 100,000-stitch limit, estimates sew time at 400 stitches a minute, shows the nearest Brother thread name for each color, and has a one-tap Fit to hoop.
-- **Layers:** a design is split into parts wherever the machine trims or jumps somewhere new. Tap a part to select it, rename it, reorder it (later = on top), recolor, move, scale, rotate, mirror, hide, duplicate, merge, delete, or cut/copy/paste it (including into another design).
+- **Layers:** a design is split into parts wherever the machine trims or jumps somewhere new. Tap a part to select it, rename it, reorder it (later = on top), recolor, move, scale, rotate, mirror, hide, duplicate, merge (with a confirm when the colors differ: the merged part takes the lower part's thread), group it with other parts so they move and resize together while keeping their colors, delete, or cut/copy/paste it (including into another design).
 - **Splitting parts:** draw a loop around a shape to split it off, or Break apart a part at every jump.
 - **Clean up:** remove stitches shorter than a set length.
 - **Preview:** zoom and pan, a stitch-out slider that replays the sewing order, and a fabric color picker.

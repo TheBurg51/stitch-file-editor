@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.11 · 2026-12-07
+- Groups: "Group with…" then tap another part (any color). Grouped parts keep their own threads but move, resize, rotate and mirror together; they show a "Group A" tag in Layers and a dotted outline in the preview. "Ungroup" splits them again. Splitting a grouped part keeps the pieces in the group.
+- Merge with part below now works across colors: the first tap explains that the part will be sewn in the lower part's thread, the second tap merges. Same-color merges are still one tap.
+- The Adjust tab's switch reads "Selected group" when the selected part is grouped.
+
 ## v1.10 · 2026-12-07
 - The page itself no longer zooms: pinch, double-tap and Ctrl+scroll zoom only work inside the preview, where they zoom the design. Pull-to-refresh and quick repeated taps are unaffected.
 
