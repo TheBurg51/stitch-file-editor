@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.12 · 2026-12-07
+- Hooping measurements on the garment view (on by default): shirt center line, collar seam, the distance from the collar seam down to the design's center mark (and across from the center line for left chest), and the SE700's 4 × 4 in sewing area. The view zooms to the chest while they're on.
+- "How to hoop it on the shirt": step-by-step marking and hooping with the numbers for the current layout, in inches and cm.
+- Print 1:1 template: an actual-size Letter sheet with a collar-seam line, the shirt center line, the design outline, the red center + and the sewing area, plus 1 in and 5 cm bars to check it printed at 100%.
+- Measure ruler: tap Measure, then drag across the preview (hoop or garment) to read the distance in inches and mm, with the across and down parts.
+
 ## v1.11 · 2026-12-07
 - Groups: "Group with…" then tap another part (any color). Grouped parts keep their own threads but move, resize, rotate and mirror together; they show a "Group A" tag in Layers and a dotted outline in the preview. "Ungroup" splits them again. Splitting a grouped part keeps the pieces in the group.
 - Merge with part below now works across colors: the first tap explains that the part will be sewn in the lower part's thread, the second tap merges. Same-color merges are still one tap.
