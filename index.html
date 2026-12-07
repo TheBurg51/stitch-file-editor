@@ -1,0 +1,770 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stitch File Editor</title>
+<meta name="description" content="Open DST, EXP, JEF and PES embroidery files in your browser, edit layers, fit them to a Brother SE700 hoop, preview them on a shirt or hoodie, and save a ready-to-sew PES.">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#22305c">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Stitch File Editor">
+<meta property="og:title" content="Stitch File Editor">
+<meta property="og:description" content="Edit embroidery files in your browser, fit them to a Brother SE700 and preview them on a shirt.">
+<meta property="og:url" content="https://theburg51.github.io/stitch-file-editor/">
+<meta property="og:image" content="https://theburg51.github.io/stitch-file-editor/preview.png?v=1">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Stitch File Editor: an embroidery design in a hoop">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="apple-mobile-web-app-title" content="Stitch">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:Archivo;src:url(fonts/archivo.woff2) format("woff2");font-weight:100 900;font-style:normal;font-display:swap}
+/* VOICE: practical workshop tool, calm and exact
+   IDEA: a hooped piece of white cotton on an indigo workbench
+   PICTURE: the live stitch preview inside a wooden hoop, on woven cloth
+   COLOUR and TYPE: denim indigo bench, white cotton, thread-red accent; Archivo throughout
+   LAYOUT: slim title strip, big hoop preview left, tool panel right; stacks under 900px */
+:root{color-scheme:light dark;--bench:light-dark(#22305c,#121a36);--bg:light-dark(#e9ecf5,#0c1126);--card:light-dark(#fff,#18203f);--ink:light-dark(#141a30,#e7eaf6);--mut:light-dark(#5a6283,#9aa3c7);--line:light-dark(#d5daea,#2a3460);--acc:#e63946;--acc2:light-dark(#c9283a,#ff6b78);--soft:light-dark(#f2f4fa,#111833)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+header{background:var(--bench);color:#fff;padding:20px max(4vw,16px) 18px;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between}
+h1{margin:0;font-size:clamp(26px,4vw,36px);line-height:1.05;font-weight:800;text-wrap:balance}
+header p{margin:4px 0 0;color:#c8d0ee;font-size:15px}
+.app{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:16px;padding:16px max(4vw,16px) 40px;max-width:1400px;margin:0 auto}
+.stage{align-self:start;position:sticky;top:12px}
+@media(max-width:900px){.app{grid-template-columns:minmax(0,1fr)}.stage{position:static}}
+.stage{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+.fig{position:relative;height:clamp(280px,46vh,520px);touch-action:none;cursor:grab}
+.fig>canvas{position:absolute;inset:0;width:100%;height:100%}
+.fig.drag{outline:3px dashed var(--acc);outline-offset:-10px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 12px;border-top:1px solid var(--line)}
+.bar .sp{flex:1}
+.meta{font-size:14px;color:var(--mut)}
+.meta b{color:var(--ink);font-weight:700}
+button,.btn,select,input{font:inherit;font-size:16px;color:inherit}
+button,.btn{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--soft);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
+button:hover,.btn:hover{border-color:var(--mut)}
+button:disabled{opacity:.45;cursor:default}
+button.pri,.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
+header .btn{background:#fff;color:var(--bench);border:0;font-weight:700}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.ic{min-width:44px;padding:0 10px}
+.panel{display:flex;flex-direction:column;gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.card h2{margin:0 0 10px;font-size:17px;font-weight:700}
+dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:0;font-size:15px}
+dt{color:var(--mut)}dd{margin:0;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.fit{margin-top:10px;font-size:14px;padding:8px 10px;border-radius:8px;background:var(--soft)}
+.fit.bad{background:color-mix(in srgb,var(--acc) 14%,transparent);color:var(--acc2)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.row+.row{margin-top:10px}
+label{font-size:14px;color:var(--mut)}
+input[type=number],select{min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--soft);padding:0 10px;width:96px}
+select{width:auto}
+.hint{font-size:13px;color:var(--mut);margin:8px 0 0}
+.warn{color:var(--acc2)}
+.blocks{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.blocks li{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:10px;align-items:center;padding:6px;border-radius:10px;background:var(--soft)}
+.blocks li.off{opacity:.5}
+.blocks input[type=color]{width:44px;height:44px;border:1px solid var(--line);border-radius:10px;padding:2px;background:var(--card);cursor:pointer}
+.blocks .nm{font-size:15px;font-weight:600;line-height:1.2}
+.blocks .nm small{display:block;font-weight:400;color:var(--mut);font-size:13px}
+.blocks .acts{display:flex;gap:4px}
+.blocks .acts button{min-width:36px;min-height:40px;padding:0 8px;font-size:14px}
+input[type=range]{flex:1;width:auto;accent-color:var(--acc);min-height:32px}
+.chk{display:flex;gap:8px;align-items:center;font-size:15px;color:var(--ink);min-height:36px}
+.chk input{width:20px;height:20px;accent-color:var(--acc)}
+.layers{max-height:460px;overflow:auto;position:relative;padding:2px}
+.layers li{cursor:pointer}
+.blocks li.sel{box-shadow:inset 0 0 0 2px var(--acc);background:color-mix(in srgb,var(--acc) 8%,var(--soft))}
+.blocks li canvas{width:44px;height:44px;border-radius:8px;display:block;background:#f7f5f0}
+.selbar{border:2px solid var(--acc);border-radius:12px;padding:10px;margin-bottom:10px}
+.selbar .row+.row{margin-top:8px}
+.selbar input[type=color]{width:44px;height:44px;border:1px solid var(--line);border-radius:10px;padding:2px;background:var(--card);cursor:pointer}
+.selbar .nm{flex:1;font-weight:700;line-height:1.2}.selbar .nm small{display:block;font-weight:400;color:var(--mut);font-size:13px}
+.modebar{position:absolute;top:10px;left:50%;transform:translateX(-50%);display:flex;gap:10px;align-items:center;background:var(--ink);color:var(--bg);padding:6px 6px 6px 14px;border-radius:12px;font-size:15px;width:max-content;max-width:calc(100% - 20px)}
+.modebar button{background:transparent;color:inherit;border-color:currentColor;min-height:40px}
+.fig.lasso{cursor:crosshair}
+.fabric{gap:6px}
+.fabric .sw{width:34px;min-width:34px;height:34px;min-height:34px;padding:0;border-radius:50%;border:2px solid var(--line);box-shadow:inset 0 0 0 2px var(--card)}
+.fabric .sw[aria-pressed=true]{border-color:var(--acc)}
+.fabric input[type=color]{width:34px;height:34px;border:2px dashed var(--line);border-radius:50%;padding:0;background:none;cursor:pointer}
+.fabric input[type=color]::-webkit-color-swatch-wrapper{padding:2px}.fabric input[type=color]::-webkit-color-swatch{border:0;border-radius:50%}
+.seg{display:flex;border:1px solid var(--line);border-radius:12px;padding:3px;gap:3px;background:var(--soft)}
+.seg button{border:0;background:transparent;min-height:40px}
+.seg button[aria-pressed=true],.seg2 button[aria-pressed=true]{background:var(--acc);color:#fff;border-color:var(--acc);font-weight:700}
+.seg2{gap:6px}
+.foot{text-align:center;font-size:13px;color:var(--mut);padding:0 16px 32px}.foot a{color:inherit}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:15px;opacity:0;transition:.25s;pointer-events:none;max-width:calc(100vw - 32px)}
+#toast.on{opacity:1;transform:translateX(-50%)}
+@media(prefers-reduced-motion:reduce){#toast{transition:none}}
+input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
+</style></head><body>
+<header>
+  <div><h1>Stitch file editor</h1><p>Open a DST, EXP, JEF, PES or PEC file, fit it to your Brother SE700, and save a PES that's ready to sew.</p></div>
+  <label class="btn" for="file">Open file<input id="file" type="file" accept=".dst,.exp,.jef,.pes,.pec"></label>
+</header>
+<main class="app">
+  <section class="stage">
+    <div class="bar"><div class="seg" role="group" aria-label="Preview"><button id="mHoop" aria-pressed="true">In the hoop</button><button id="mGar" aria-pressed="false">On a garment</button></div></div>
+    <div class="fig" id="fig"><canvas id="cv" aria-label="Embroidery preview"></canvas><div class="modebar" id="modebar" hidden><span>Draw a loop around the stitches to split off</span><button id="modeCancel">Cancel</button></div></div>
+    <div class="bar">
+      <button class="ic" id="zout" aria-label="Zoom out">−</button>
+      <button id="zfit">Fit</button>
+      <button class="ic" id="zin" aria-label="Zoom in">+</button>
+      <span class="sp"></span>
+      <span class="meta" id="fname"></span>
+      <button id="undo">Undo</button><button id="redo">Redo</button>
+    </div>
+    <div class="bar fabric" id="fabrics"><span class="meta">Fabric</span></div>
+    <div id="gctl" hidden>
+      <div class="bar"><select id="gType" aria-label="Garment"><option value="tee">T-shirt</option><option value="crew">Crewneck sweatshirt</option><option value="hood">Hoodie</option></select><select id="gSize" aria-label="Size"><option>S</option><option>M</option><option>L</option><option>XL</option></select><label class="chk"><input type="checkbox" id="gJacket">Open jacket</label><select id="gJColor" aria-label="Jacket"><option value="#3e5a7e">Denim jacket</option><option value="#26262a">Black jacket</option><option value="#5a6142">Olive jacket</option><option value="#a8845a">Tan jacket</option></select></div>
+      <div class="bar seg2" id="glay"><span class="meta">Layout</span><button data-l="all">Compare all</button><button data-l="high">High center</button><button data-l="center">Center chest</button><button data-l="mid">Mid chest</button><button data-l="left">Left chest</button></div>
+      <div class="bar" id="goffrow" style="flex-wrap:nowrap"><label for="gOff" style="white-space:nowrap">Below collar</label><input type="range" id="gOff" min="20" max="260" step="5"><span class="meta" id="gOffV" style="min-width:6.5em;text-align:right;white-space:nowrap"></span></div>
+      <p class="hint" id="ginfo" style="margin:0;padding:0 12px 12px"></p>
+    </div>
+    <div class="bar" style="flex-wrap:nowrap">
+      <label for="sim" style="white-space:nowrap">Stitch-out</label>
+      <input id="sim" type="range" min="0" max="1" value="1">
+      <span class="meta" id="simv" style="white-space:nowrap;min-width:9em;text-align:right"></span>
+    </div>
+  </section>
+  <aside class="panel">
+    <div class="card"><h2>Design</h2>
+      <dl id="stats"></dl>
+      <div class="row" style="margin-top:10px"><label for="mach">Machine</label>
+        <select id="mach"><option value="se700">Brother SE700</option><option value="other">Other machine</option></select></div>
+      <div class="row" id="hooprow"><label for="hoop">Hoop</label>
+        <select id="hoop"><option value="100x100">4 × 4 in (100 × 100 mm)</option><option value="130x180" selected>5 × 7 in (130 × 180 mm)</option><option value="160x260">6 × 10 in (160 × 260 mm)</option><option value="200x200">8 × 8 in (200 × 200 mm)</option><option value="200x300">8 × 12 in (200 × 300 mm)</option></select></div>
+      <div class="fit" id="fit"></div>
+      <div class="row" style="margin-top:10px"><button id="fitHoop">Fit to hoop</button></div>
+    </div>
+    <div class="card"><h2>Layers</h2>
+      <p class="hint" style="margin:0 0 10px">Tap a part in the preview or in this list. Parts higher in the list are sewn later, so they sit on top.</p>
+      <div class="selbar" id="selBar" hidden>
+        <div class="row"><input type="color" id="selColor" aria-label="Color of the selected part"><div class="nm" id="selName"></div><button id="selNone">Done</button></div>
+        <div class="row"><button id="toFront">To front</button><button id="fwd">Forward</button><button id="back">Back</button><button id="toBack">To back</button></div>
+        <div class="row" id="nudge"><span class="meta">Move</span><button class="ic" data-d="-1,0" aria-label="Move left">←</button><button class="ic" data-d="0,-1" aria-label="Move up">↑</button><button class="ic" data-d="0,1" aria-label="Move down">↓</button><button class="ic" data-d="1,0" aria-label="Move right">→</button><select id="step" aria-label="Move distance"><option value="5">0.5 mm</option><option value="10" selected>1 mm</option><option value="50">5 mm</option></select></div>
+        <div class="row"><button id="splitArea">Split off area</button><button id="breakApart">Break apart</button></div>
+        <div class="row"><button id="selCut">Cut</button><button id="selCopy">Copy</button><button id="selHide">Hide</button><button id="selDup">Duplicate</button><button id="selMerge">Merge with part below</button><button id="selDel">Delete</button></div>
+      </div>
+      <div class="row" id="pasteRow" hidden style="margin-bottom:10px"><button class="pri" id="paste">Paste</button><span class="meta" id="pasteInfo"></span></div>
+      <ul class="blocks layers" id="layers"></ul>
+    </div>
+    <div class="card"><h2>Transform</h2>
+      <p class="hint" id="xtarget" style="margin:0 0 10px">Applies to the whole design.</p>
+      <div class="row"><label for="pct">Scale</label><input id="pct" type="number" value="100" min="10" max="400" step="1"><span>%</span><button id="doScale">Apply</button></div>
+      <p class="hint" id="pctv"></p>
+      <div class="row"><button id="rl">Rotate −90°</button><button id="rr">Rotate +90°</button></div>
+      <div class="row"><label for="ang">Angle</label><input id="ang" type="number" value="15" step="1"><span>°</span><button id="doRot">Rotate</button></div>
+      <div class="row"><button id="fh">Mirror ↔</button><button id="fv">Mirror ↕</button><button id="ctr">Center design</button></div>
+    </div>
+    <div class="card"><h2>Colors</h2>
+      <ul class="blocks" id="blocks"></ul>
+      <div class="row" style="margin-top:10px"><button id="snap">Match Brother thread colors</button></div>
+      <p class="hint">Colors are in stitch order. Hidden colors are left out of the saved file. A PES file carries the nearest Brother thread for each color, which is what the SE700 shows on screen. DST and EXP don't store colors.</p>
+    </div>
+    <div class="card"><h2>Clean up</h2>
+      <div class="row"><label for="minl">Remove stitches under</label><input id="minl" type="number" value="0.3" min="0.1" max="2" step="0.1"><span>mm</span></div>
+      <div class="row"><button id="doShort">Remove short stitches</button></div>
+      <p class="hint">Tiny stitches can cause thread breaks. A value above 0.5 mm may also remove tie-in stitches.</p>
+      <label class="chk"><input type="checkbox" id="jumps">Show jump stitches</label>
+    </div>
+    <div class="card"><h2>Save</h2>
+      <div class="row"><label for="fmt">Format</label><select id="fmt"><option value="pes">PES (Brother)</option><option value="dst">DST (Tajima)</option><option value="exp">EXP (Melco)</option></select><button class="pri" id="save">Save file</button></div>
+      <div class="row"><button id="png">Save preview image</button></div>
+      <p class="hint" id="savehint">The file arrives as a .zip with your embroidery file inside. Long stitches are split automatically to fit the format's limits.</p>
+    </div>
+    <div class="card" id="se700card"><h2>Getting it onto the SE700</h2>
+      <ol style="margin:0;padding-left:1.2em;font-size:15px">
+        <li id="se1">Save as PES, then unzip the download.</li>
+        <li>Copy the .pes file to a USB flash drive.</li>
+        <li>Plug the drive into the SE700 and open the design from the USB patterns in embroidery mode.</li>
+      </ol>
+      <p class="hint">The SE700 sews up to 10 × 10 cm and 100,000 stitches per design, at up to 400 stitches a minute. Short file names are easiest to pick out on its small screen.</p>
+    </div>
+  </aside>
+</main>
+<footer class="foot">Stitch File Editor v1.7 · Your files never leave your device: everything runs in the browser. · <a href="https://github.com/TheBurg51/stitch-file-editor">Source on GitHub</a></footer>
+<div id="toast" role="status"></div>
+<script>
+{
+//CORE-START
+const ST=0,JUMP=1,TRIM=2;
+const PAL=['#e63946','#f2b705','#1d3557','#2a9d8f','#8e44ad','#ff7f50','#3a86ff','#6a994e','#222222','#ff006e','#8d6e63','#00b4d8','#9e9e9e','#c0ca33'];
+function Builder(){const bl=[{color:PAL[0],pts:[]}];let x=0,y=0;const cur=()=>bl[bl.length-1].pts;return{
+  abs(nx,ny,c){x=nx;y=ny;cur().push({x,y,c})},
+  rel(dx,dy,c){this.abs(x+dx,y+dy,c)},
+  trim(){cur().push({x,y,c:TRIM})},
+  color(){bl.push({color:PAL[bl.length%PAL.length],pts:[]})},
+  done(cols){if(cols)bl.forEach((b,i)=>{if(cols[i])b.color=cols[i]});return{blocks:bl.filter(b=>b.pts.some(p=>p.c===ST))}}}}
+const s8=v=>v>127?v-256:v;
+function readDST(buf){const u=new Uint8Array(buf),b=Builder();
+  for(let i=512;i+2<u.length;i+=3){const b0=u[i],b1=u[i+1],b2=u[i+2];let x=0,y=0;
+    if(b0&1)x+=1;if(b0&2)x-=1;if(b0&4)x+=9;if(b0&8)x-=9;if(b1&1)x+=3;if(b1&2)x-=3;if(b1&4)x+=27;if(b1&8)x-=27;if(b2&4)x+=81;if(b2&8)x-=81;
+    if(b0&0x80)y+=1;if(b0&0x40)y-=1;if(b0&0x20)y+=9;if(b0&0x10)y-=9;if(b1&0x80)y+=3;if(b1&0x40)y-=3;if(b1&0x20)y+=27;if(b1&0x10)y-=27;if(b2&0x20)y+=81;if(b2&0x10)y-=81;
+    if((b2&0xF3)===0xF3)break;
+    if((b2&0xC3)===0xC3){if(x||y)b.rel(x,-y,JUMP);b.color();continue}
+    b.rel(x,-y,(b2&0x80)?JUMP:ST)}
+  return b.done()}
+function readEXP(buf){const u=new Uint8Array(buf),b=Builder();
+  for(let i=0;i+1<u.length;){const b0=u[i],b1=u[i+1];i+=2;
+    if(b0===0x80){
+      if(b1===0x01){i+=2;b.color();continue}
+      if(b1===0x02||b1===0x04){if(i+1>=u.length)break;b.rel(s8(u[i]),-s8(u[i+1]),JUMP);i+=2;continue}
+      if(b1===0x80){i+=2;b.trim();continue}
+      continue}
+    b.rel(s8(b0),-s8(b1),ST)}
+  return b.done()}
+function readJEF(buf){const dv=new DataView(buf),u=new Uint8Array(buf),b=Builder();
+  for(let i=dv.getUint32(0,true);i+1<u.length;){const b0=u[i],b1=u[i+1];i+=2;
+    if(b0===0x80){
+      if(b1&0x01){i+=2;b.color();continue}
+      if(b1===0x02||b1===0x04){if(i+1>=u.length)break;b.rel(s8(u[i]),-s8(u[i+1]),JUMP);i+=2;continue}
+      if(b1===0x10)break;
+      continue}
+    b.rel(s8(b0),-s8(b1),ST)}
+  return b.done()}
+const PECT=[null,[14,31,124,'Prussian Blue'],[10,85,163,'Blue'],[0,135,119,'Teal Green'],[75,107,175,'Cornflower Blue'],[237,23,31,'Red'],[209,92,0,'Reddish Brown'],[145,54,151,'Magenta'],[228,154,203,'Light Lilac'],[145,95,172,'Lilac'],[158,214,125,'Mint Green'],[232,169,0,'Deep Gold'],[254,186,53,'Orange'],[255,255,0,'Yellow'],[112,188,31,'Lime Green'],[186,152,0,'Brass'],[168,168,168,'Silver'],[125,111,0,'Russet Brown'],[255,255,179,'Cream Brown'],[79,85,86,'Pewter'],[0,0,0,'Black'],[11,61,145,'Ultramarine'],[119,1,118,'Royal Purple'],[41,49,51,'Dark Gray'],[42,19,1,'Dark Brown'],[246,74,138,'Deep Rose'],[178,118,36,'Light Brown'],[252,187,197,'Salmon Pink'],[254,55,15,'Vermilion'],[240,240,240,'White'],[106,28,138,'Violet'],[168,221,196,'Seacrest'],[37,132,187,'Sky Blue'],[254,179,67,'Pumpkin'],[255,243,107,'Cream Yellow'],[208,166,96,'Khaki'],[209,84,0,'Clay Brown'],[102,186,73,'Leaf Green'],[19,74,70,'Peacock Blue'],[135,135,135,'Gray'],[216,204,198,'Warm Gray'],[67,86,7,'Dark Olive'],[253,217,222,'Flesh Pink'],[249,147,188,'Pink'],[0,56,34,'Deep Green'],[178,175,212,'Lavender'],[104,106,176,'Wisteria Violet'],[239,227,185,'Beige'],[247,56,102,'Carmine'],[181,75,100,'Amber Red'],[19,43,26,'Olive Green'],[199,1,86,'Dark Fuchsia'],[254,158,50,'Tangerine'],[168,222,235,'Light Blue'],[0,103,62,'Emerald Green'],[78,41,144,'Purple'],[47,126,32,'Moss Green'],[255,204,204,'Flesh Pink'],[255,217,17,'Harvest Gold'],[9,91,166,'Electric Blue'],[240,249,112,'Lemon Yellow'],[227,243,91,'Fresh Green'],[255,153,0,'Orange'],[255,240,141,'Cream Yellow'],[255,200,200,'Applique']];
+const hex2rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+const rgb2hex=c=>'#'+c.slice(0,3).map(v=>v.toString(16).padStart(2,'0')).join('');
+const pyRound=v=>{const f=Math.floor(v);return v-f===.5?(f%2?f+1:f):Math.round(v)};
+function cdist(a,b){const rm=pyRound((a[0]+b[0])/2),r=a[0]-b[0],g=a[1]-b[1],bl=a[2]-b[2];return(((512+rm)*r*r)>>8)+4*g*g+(((767-rm)*bl*bl)>>8)}
+function nearest(rgb,list){let bi=null,bd=Infinity;list.forEach((t,i)=>{if(!t)return;const d=cdist(rgb,t);if(d<=bd){bd=d;bi=i}});return bi}
+function readPEC(u,p){const cols=[],nc=u[p+48]+1;for(let k=0;k<nc&&k<256;k++){const t=PECT[u[p+49+k]];cols.push(t?rgb2hex(t):null)}
+  const b=Builder();let i=p+528;const n=()=>u[i++];
+  while(i+1<u.length){let v1=n(),v2=n();
+    if(v1===0xFF&&v2===0x00)break;
+    if(v1===0xFE&&v2===0xB0){i++;b.color();continue}
+    let jump=false,trim=false,x,y;
+    if(v1&0x80){if(v1&0x20)trim=true;if(v1&0x10)jump=true;x=((v1&0x0F)<<8)|v2;if(x>0x7FF)x-=0x1000;v2=n()}
+    else{x=v1;if(x>0x3F)x-=0x80}
+    if(v2===undefined)break;
+    if(v2&0x80){if(v2&0x20)trim=true;if(v2&0x10)jump=true;const v3=n();if(v3===undefined)break;y=((v2&0x0F)<<8)|v3;if(y>0x7FF)y-=0x1000}
+    else{y=v2;if(y>0x3F)y-=0x80}
+    if(trim)b.trim();
+    b.rel(x,y,(jump||trim)?JUMP:ST)}
+  return b.done(cols)}
+function readPES(buf){const u=new Uint8Array(buf),m=String.fromCharCode(...u.slice(0,4));
+  if(m==='#PEC')return readPEC(u,8);
+  if(m!=='#PES')throw new Error('Not a PES file');
+  return readPEC(u,new DataView(buf).getUint32(8,true))}
+function parse(buf,name){const ext=(name.split('.').pop()||'').toLowerCase(),u=new Uint8Array(buf),m=String.fromCharCode(...u.slice(0,4));
+  if(m==='#PES'||m==='#PEC')return['PES',readPES(buf)];
+  if(ext==='dst'||m.startsWith('LA:'))return['DST',readDST(buf)];
+  if(ext==='exp')return['EXP',readEXP(buf)];
+  if(ext==='jef')return['JEF',readJEF(buf)];
+  throw new Error('Unsupported file type')}
+function flatten(d){const out=[];
+  d.blocks.forEach(bl=>{if(bl.hidden)return;if(out.length)out.push({c:'color'});
+    bl.pts.forEach((p,i)=>{if(i===0&&p.c===ST)out.push({x:p.x,y:p.y,c:JUMP});out.push(p)})});
+  return out}
+function walk(cmds,M,emit){let cx=0,cy=0;
+  for(const p of cmds){
+    if(p.c==='color'){emit('color',0,0);continue}
+    if(p.c===TRIM){emit('trim',0,0);continue}
+    const tx=Math.round(p.x),ty=Math.round(p.y),dx=tx-cx,dy=ty-cy;
+    if(p.c===JUMP&&!dx&&!dy)continue;
+    const n=Math.max(1,Math.ceil(Math.max(Math.abs(dx),Math.abs(dy))/M));let px=cx,py=cy;
+    for(let k=1;k<=n;k++){const nx=cx+Math.round(dx*k/n),ny=cy+Math.round(dy*k/n);emit(p.c===ST?'st':'jump',nx-px,ny-py);px=nx;py=ny}
+    cx=tx;cy=ty}}
+function encDST(dx,dy,k){let x=dx,y=-dy,b0=0,b1=0,b2=0;
+  if(x>40){b2|=4;x-=81}if(x<-40){b2|=8;x+=81}if(x>13){b1|=4;x-=27}if(x<-13){b1|=8;x+=27}if(x>4){b0|=4;x-=9}if(x<-4){b0|=8;x+=9}if(x>1){b1|=1;x-=3}if(x<-1){b1|=2;x+=3}if(x>0){b0|=1}if(x<0){b0|=2}
+  if(y>40){b2|=0x20;y-=81}if(y<-40){b2|=0x10;y+=81}if(y>13){b1|=0x20;y-=27}if(y<-13){b1|=0x10;y+=27}if(y>4){b0|=0x20;y-=9}if(y<-4){b0|=0x10;y+=9}if(y>1){b1|=0x80;y-=3}if(y<-1){b1|=0x40;y+=3}if(y>0){b0|=0x80}if(y<0){b0|=0x40}
+  b2|=3;if(k==='jump')b2|=0x80;if(k==='color')b2|=0xC3;return[b0,b1,b2]}
+function writeDST(d,name){const rec=[];let co=0,x=0,y=0,x0=0,x1=0,y0=0,y1=0;
+  walk(flatten(d),121,(k,dx,dy)=>{
+    if(k==='trim'){rec.push(encDST(2,2,'jump'),encDST(-4,-4,'jump'),encDST(2,2,'jump'));return}
+    if(k==='color')co++;
+    rec.push(encDST(dx,dy,k));x+=dx;y+=dy;x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)});
+  rec.push([0,0,0xF3]);
+  const pad=(v,n)=>String(v).padStart(n,' '),sg=v=>(v<0?'-':'+')+pad(Math.abs(v),5);
+  const la=name.replace(/[^\x20-\x7e]/g,'').slice(0,16).padEnd(16,' ');
+  const h=`LA:${la}\rST:${pad(rec.length,7)}\rCO:${pad(co,3)}\r+X:${pad(x1,5)}\r-X:${pad(-x0,5)}\r+Y:${pad(-y0,5)}\r-Y:${pad(y1,5)}\rAX:${sg(x)}\rAY:${sg(-y)}\rMX:+    0\rMY:+    0\rPD:******\r\x1a`;
+  const out=new Uint8Array(512+rec.length*3).fill(0x20,0,512);
+  for(let i=0;i<h.length;i++)out[i]=h.charCodeAt(i);
+  rec.forEach((r,i)=>out.set(r,512+i*3));return out}
+function writeEXP(d){const o=[],b=v=>v&255;
+  walk(flatten(d),127,(k,dx,dy)=>{
+    if(k==='st')o.push(b(dx),b(-dy));else if(k==='jump')o.push(0x80,0x04,b(dx),b(-dy));
+    else if(k==='trim')o.push(0x80,0x80,0x07,0x00);else if(k==='color')o.push(0x80,0x01,0,0)});
+  return new Uint8Array(o)}
+function pesStream(d,maxSt){const s=[],cols=[];let cx=0,cy=0;const last=()=>s[s.length-1];
+  d.blocks.filter(b=>!b.hidden).forEach((bl,k)=>{
+    if(k){s.push([cx,cy,2]);s.push([cx,cy,5])}
+    cols.push(bl.color);
+    bl.pts.forEach((p,i)=>{const tx=Math.round(p.x),ty=Math.round(p.y);
+      if(p.c===TRIM){if(s.length&&last()[2]!==2)s.push([cx,cy,2]);return}
+      if(p.c===JUMP||i===0){
+        if(!(tx===cx&&ty===cy&&s.length)){if(s.length&&last()[2]===1)s[s.length-1]=[tx,ty,1];else s.push([tx,ty,1]);cx=tx;cy=ty}
+        if(p.c===JUMP)return}
+      const dx=tx-cx,dy=ty-cy,n=Math.max(1,Math.ceil(Math.max(Math.abs(dx),Math.abs(dy))/maxSt));
+      for(let k=1;k<=n;k++)s.push([cx+Math.round(dx*k/n),cy+Math.round(dy*k/n),0]);
+      cx=tx;cy=ty})});
+  s.push([cx,cy,4]);return{s,cols}}
+function W(){const a=[];return{a,get len(){return a.length},u8(v){a.push(v&255)},u16(v){a.push(v&255,(v>>8)&255)},u24(v){a.push(v&255,(v>>8)&255,(v>>16)&255)},u32(v){a.push(v&255,(v>>8)&255,(v>>16)&255,(v>>>24)&255)},
+  f32(v){const b=new Uint8Array(new Float32Array([v]).buffer);a.push(...b)},str(t){for(const ch of t)a.push(ch.charCodeAt(0)&255)},bytes(b){for(const v of b)a.push(v)},
+  put16(at,v){a[at]=v&255;a[at+1]=(v>>8)&255},put24(at,v){a[at]=v&255;a[at+1]=(v>>8)&255;a[at+2]=(v>>16)&255},put32(at,v){for(let k=0;k<4;k++)a[at+k]=(v>>>(8*k))&255}}}
+const PEC_BLANK=(()=>{const g=new Array(228).fill(0);g.splice(6,6,0xf0,0xff,0xff,0xff,0xff,0x0f);g.splice(12,6,0x08,0,0,0,0,0x10);g.splice(18,6,0x04,0,0,0,0,0x20);
+  for(let r=4;r<34;r++){g[r*6]=0x02;g[r*6+5]=0x40}g.splice(204,6,0x04,0,0,0,0,0x20);g.splice(210,6,0x08,0,0,0,0,0x10);g.splice(216,6,0xf0,0xff,0xff,0xff,0xff,0x0f);return g})();
+function drawScaled(e,pts,g,stride,buf){let dw=e[2]-e[0],dh=e[3]-e[1];if(!dw)dw=1;if(!dh)dh=1;const gw=stride*8,gh=g.length/stride,sc=Math.min((gw-buf)/dw,(gh-buf)/dh);
+  const tx=-(e[2]+e[0])/2*sc+gw/2,ty=-(e[3]+e[1])/2*sc+gh/2;
+  for(const p of pts){const x=Math.floor(p[0]*sc+tx),y=Math.floor(p[1]*sc+ty),i=y*stride+Math.trunc(x/8);if(i>=0&&i<g.length&&x>=0)g[i]|=1<<(x%8)}}
+function extents(s){let a=Infinity,b=Infinity,c=-Infinity,d=-Infinity;for(const p of s){if(p[0]<a)a=p[0];if(p[0]>c)c=p[0];if(p[1]<b)b=p[1];if(p[1]>d)d=p[1]}return[a,b,c,d]}
+function writePECBody(w,s,cols,name){const e=extents(s);
+  w.str('LA:'+name.slice(0,8).padEnd(16,' ')+'\r');w.bytes([32,32,32,32,32,32,32,32,32,32,32,32,0xFF,0]);w.u8(6);w.u8(38);
+  const pal=PECT.slice(),chart=new Array(PECT.length).fill(null),rgbs=cols.map(hex2rgb);
+  for(const c of [...new Set(cols)]){const i=nearest(hex2rgb(c),pal);if(i==null)break;pal[i]=null;chart[i]=hex2rgb(c)}
+  const idx=rgbs.map(c=>nearest(c,chart));
+  w.bytes([32,32,32,32,32,32,32,32,32,32,32,32]);w.u8(idx.length-1);w.bytes(idx);for(let i=idx.length;i<463;i++)w.u8(0x20);
+  const start=w.len;w.bytes([0,0]);w.u24(0);w.bytes([0x31,0xff,0xf0]);w.u16(pyRound(e[2]-e[0]));w.u16(pyRound(e[3]-e[1]));w.u16(0x1E0);w.u16(0x1B0);
+  const val=(v,long,flag)=>{if(!long&&v>-64&&v<63)w.u8(v&0x7F);else{v=(v&0xFFF)|0x8000|(flag<<8);w.u8(v>>8);w.u8(v)}};
+  const stv=(x,y)=>{val(x,false,0);val(y,false,0)};
+  let two=true,jumping=true,init=true,xx=0,yy=0;
+  for(const[x,y,c]of s){const dx=x-xx,dy=y-yy;xx+=dx;yy+=dy;
+    if(c===0){if(jumping){if(dx!==0&&dy!==0)stv(0,0);jumping=false}stv(dx,dy)}
+    else if(c===1){jumping=true;const f=init?0x10:0x20;val(dx,true,f);val(dy,true,f)}
+    else if(c===5){if(jumping){stv(0,0);jumping=false}w.bytes([0xFE,0xB0,two?2:1]);two=!two}
+    else if(c===4){w.u8(0xFF);break}
+    init=false}
+  w.put24(start+2,w.len-start);
+  const all=PEC_BLANK.slice();drawScaled(e,s.filter(p=>p[2]===0),all,6,4);w.bytes(all);
+  let blk=[];const flush=()=>{const g=PEC_BLANK.slice();drawScaled(e,blk.filter(p=>p[2]===0),g,6,5);w.bytes(g);blk=[]};
+  for(const p of s){blk.push(p);if(p[2]===5)flush()}if(blk.length)flush()}
+function writePES(d,name,hoopFlag){const{s,cols}=pesStream(d,121),w=W(),e=extents(s),nm=name.replace(/[^\x20-\x7e]/g,'');
+  const codes=cols.map(c=>nearest(hex2rgb(c),PECT));
+  w.str('#PES0001');const pecAt=w.len;w.u32(0);w.u16(1);w.u16(hoopFlag);w.u16(1);w.u16(0xFFFF);w.u16(0);
+  w.u16(7);w.str('CEmbOne');
+  const width=e[2]-e[0],height=e[3]-e[1];
+  for(let k=0;k<8;k++)w.u16(0);
+  [1,0,0,1,350+650-width/2,100+height+900-height/2].forEach(v=>w.f32(v));
+  w.u16(1);w.u16(0);w.u16(0);w.u16(Math.trunc(width));w.u16(Math.trunc(height));w.bytes([0,0,0,0,0,0,0,0]);
+  const secAt=w.len;w.u16(0);w.u16(0xFFFF);w.u16(0);w.u16(7);w.str('CSewSeg');
+  const ax=e[0],ay=e[3];let ci=0,code=codes[ci++]??20,sx=0,sy=0,section=0,prev=-1,flag=-1;const log=[];
+  const groups=[];let g0=0;for(let i=1;i<=s.length;i++)if(i===s.length||s[i][2]!==s[g0][2]){groups.push(s.slice(g0,i));g0=i}
+  for(const grp of groups){const c=grp[0][2];let seg,f;
+    if(c===1){const l=grp[grp.length-1];seg=[[sx-ax,sy-ay],[l[0]-ax,l[1]-ay]];f=1}
+    else if(c===5){code=codes[ci++]??20;continue}
+    else if(c===0){seg=grp.map(p=>{sx=p[0];sy=p[1];return[p[0]-ax,p[1]-ay]});f=0}
+    else continue;
+    if(flag!==-1)w.u16(0x8003);flag=f;
+    if(prev!==code){log.push([section,code]);prev=code}
+    w.u16(f);w.u16(code);w.u16(seg.length);for(const q of seg){w.u16(Math.trunc(q[0]));w.u16(Math.trunc(q[1]))}section++}
+  w.u16(log.length);for(const l of log){w.u16(l[0]);w.u16(l[1])}
+  w.put16(secAt,section);w.u16(0);w.u16(0);
+  w.put32(pecAt,w.len);writePECBody(w,s,cols,nm);
+  return{bytes:new Uint8Array(w.a),stream:s,cols}}
+const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+function crc32(u){let c=0xFFFFFFFF;for(let i=0;i<u.length;i++)c=CRC[(c^u[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0}
+function zip(name,data){const nm=new TextEncoder().encode(name),crc=crc32(data),L=30+nm.length,C=46+nm.length,out=new Uint8Array(L+data.length+C+22),dv=new DataView(out.buffer);
+  dv.setUint32(0,0x04034b50,true);dv.setUint16(4,20,true);dv.setUint16(12,0x21,true);dv.setUint32(14,crc,true);dv.setUint32(18,data.length,true);dv.setUint32(22,data.length,true);dv.setUint16(26,nm.length,true);out.set(nm,30);out.set(data,L);
+  const o=L+data.length;dv.setUint32(o,0x02014b50,true);dv.setUint16(o+4,20,true);dv.setUint16(o+6,20,true);dv.setUint16(o+14,0x21,true);dv.setUint32(o+16,crc,true);dv.setUint32(o+20,data.length,true);dv.setUint32(o+24,data.length,true);dv.setUint16(o+28,nm.length,true);out.set(nm,o+46);
+  const e=o+C;dv.setUint32(e,0x06054b50,true);dv.setUint16(e+8,1,true);dv.setUint16(e+10,1,true);dv.setUint32(e+12,C,true);dv.setUint32(e+16,o,true);return out}
+function bbox(d){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+  for(const bl of d.blocks)if(!bl.hidden)for(const p of bl.pts)if(p.c!==TRIM){if(p.x<x0)x0=p.x;if(p.x>x1)x1=p.x;if(p.y<y0)y0=p.y;if(p.y>y1)y1=p.y}
+  return x0>x1?{x0:0,y0:0,x1:0,y1:0}:{x0,y0,x1,y1}}
+function stats(d){let st=0,ju=0,tr=0,co=0;
+  for(const bl of d.blocks){if(bl.hidden)continue;co++;for(const p of bl.pts)p.c===ST?st++:p.c===JUMP?ju++:tr++}
+  return{st,ju,tr,co}}
+function xformPts(d,f){const b=bbox(d),cx=(b.x0+b.x1)/2,cy=(b.y0+b.y1)/2;
+  for(const bl of d.blocks)for(const p of bl.pts){const r=f(p.x-cx,p.y-cy);p.x=r[0]+cx;p.y=r[1]+cy}}
+function removeShort(d,min){let n=0;
+  for(const bl of d.blocks){const out=[];let last=null;
+    bl.pts.forEach((p,i)=>{const end=i===bl.pts.length-1||bl.pts[i+1].c!==ST;
+      if(p.c===ST&&last&&!end&&Math.hypot(p.x-last.x,p.y-last.y)<min){n++;return}
+      out.push(p);if(p.c!==TRIM)last=p});
+    bl.pts=out}
+  return n}
+function sample(){const b=Builder(),N=560;
+  b.abs(300,0,JUMP);for(let i=0;i<=N;i++){const a=i/N*Math.PI*2,r=i%2?340:300;b.abs(Math.cos(a)*r,Math.sin(a)*r,ST)}
+  b.trim();b.color();
+  const poly=[];for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,r=i%2?95:235;poly.push([Math.cos(a)*r,Math.sin(a)*r])}
+  let ys=poly.map(p=>p[1]),row=0,lx=null,ly=null;
+  for(let y=Math.min(...ys)+2;y<Math.max(...ys);y+=4,row++){const xs=[];
+    for(let i=0;i<10;i++){const[ax,ay]=poly[i],[bx,by]=poly[(i+1)%10];if((ay<=y)!==(by<=y))xs.push(ax+(y-ay)/(by-ay)*(bx-ax))}
+    xs.sort((a,b)=>a-b);let segs=[];for(let i=0;i+1<xs.length;i+=2)segs.push([xs[i]+3,xs[i+1]-3]);
+    if(row%2){segs=segs.reverse().map(s=>[s[1],s[0]])}
+    for(const[a,c]of segs){const len=Math.abs(c-a);if(len<4)continue;const n=Math.max(1,Math.ceil(len/30));
+      if(lx===null||Math.hypot(a-lx,y-ly)>40){b.abs(a,y,JUMP)}else b.abs(a,y,ST);
+      for(let k=1;k<=n;k++){const off=k<n?((row%3)-1)*6:0;b.abs(a+(c-a)*k/n+off,y,ST)}lx=c;ly=y}}
+  b.trim();b.color();b.abs(poly[0][0],poly[0][1],JUMP);
+  for(let i=0;i<10;i++){const[ax,ay]=poly[i],[bx,by]=poly[(i+1)%10],n=Math.ceil(Math.hypot(bx-ax,by-ay)/25);for(let k=1;k<=n;k++)b.abs(ax+(bx-ax)*k/n,ay+(by-ay)*k/n,ST)}
+  return b.done(['#e63946','#f2b705','#1d3557'])}
+function splitPts(pts,all){const out=[];let cur=[],pend=[],last=null,trimmed=false,bb=null;const hasSt=a=>a.some(q=>q.c===ST);
+  const inside=p=>bb&&p.x>=bb[0]-10&&p.x<=bb[2]+10&&p.y>=bb[1]-10&&p.y<=bb[3]+10;
+  for(const p of pts){
+    if(p.c!==ST){if(p.c===TRIM)trimmed=true;pend.push(p);continue}
+    if(pend.length){const far=last&&Math.hypot(p.x-last.x,p.y-last.y)>=30;
+      if(hasSt(cur)&&(all||trimmed||(far&&!inside(p)))){const t=pend.find(q=>q.c===TRIM);if(t)cur.push(t);out.push(cur);cur=pend.filter(q=>q.c===JUMP);bb=null}
+      else cur.push(...pend);
+      pend=[];trimmed=false}
+    cur.push(p);last=p;bb=bb?[Math.min(bb[0],p.x),Math.min(bb[1],p.y),Math.max(bb[2],p.x),Math.max(bb[3],p.y)]:[p.x,p.y,p.x,p.y]}
+  const t=pend.find(q=>q.c===TRIM);if(t)cur.push(t);
+  if(hasSt(cur))out.push(cur);return out}
+function norm(pts){while(pts.length&&pts[0].c===TRIM)pts.shift();if(pts.length&&pts[0].c!==JUMP)pts.unshift({x:pts[0].x,y:pts[0].y,c:JUMP});return pts}
+function fromBlocks(d){const parts=[];
+  for(const bl of d.blocks)for(const pts of splitPts(bl.pts))parts.push({color:bl.color,hidden:!!bl.hidden,pts:norm(pts)});
+  return{parts}}
+function splitRegion(pts,inside){const A=[],B=[];let prev=null;
+  for(const p of pts){
+    if(p.c===TRIM){const L=prev?B:A;if(L.length&&L[L.length-1].c!==TRIM)L.push(p);continue}
+    const side=inside(p),L=side?B:A,O=side?A:B;
+    if(prev!==null&&side!==prev){if(O.length&&O[O.length-1].c!==TRIM){const q=O[O.length-1];O.push({x:q.x,y:q.y,c:TRIM})}if(p.c===ST)L.push({x:p.x,y:p.y,c:JUMP})}
+    L.push(p);prev=side}
+  return[norm(A),norm(B)]}
+function inPoly(x,y,poly){let c=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const[xi,yi]=poly[i],[xj,yj]=poly[j];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)c=!c}return c}
+function toBlocks(parts){const bl=[];
+  for(const p of parts){if(p.hidden)continue;const L=bl[bl.length-1];
+    if(L&&L.color.toLowerCase()===p.color.toLowerCase()){const lp=L.pts[L.pts.length-1],f=p.pts.find(q=>q.c!==TRIM);
+      if(lp.c!==TRIM&&f&&Math.hypot(f.x-lp.x,f.y-lp.y)>=30)L.pts.push({x:lp.x,y:lp.y,c:TRIM});L.pts.push(...p.pts)}
+    else bl.push({color:p.color,pts:p.pts.slice()})}
+  return{blocks:bl}}
+//CORE-END
+const $=id=>document.getElementById(id);
+const clone=d=>({parts:d.parts.map(b=>({color:b.color,hidden:!!b.hidden,pts:b.pts.map(p=>({x:p.x,y:p.y,c:p.c}))}))});
+let clip=null,design=(()=>{const d=fromBlocks(sample()),[r,a,b,o]=d.parts;a.pts.push({x:a.pts[a.pts.length-1].x,y:a.pts[a.pts.length-1].y,c:TRIM},...b.pts);return{parts:[r,a,o]}})(),fileName='sample-badge',fileFmt='Sample design',undo=[],redo=[],simMax=1,sel=-1,editing=false;
+const P=()=>({blocks:design.parts}),M=()=>toBlocks(design.parts),cur=()=>design.parts[sel];
+const tgt=()=>sel>=0?{blocks:[cur()]}:P();
+let view={s:1,ox:0,oy:0,fit:true};const views={hoop:view,garment:{s:1,ox:0,oy:0,fit:true}};
+const cv=$('cv'),ctx=cv.getContext('2d'),fig=$('fig');
+const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),2600)};
+const mm=v=>(v/10).toFixed(1);
+const fmtN=n=>n.toLocaleString();
+const stc=p=>p.pts.reduce((n,q)=>n+(q.c===ST),0);
+try{const h=localStorage.getItem('sfe-hoop');if(h&&[...$('hoop').options].some(o=>o.value===h))$('hoop').value=h}catch(e){}
+try{const m=localStorage.getItem('sfe-mach');if(m==='other'||m==='se700')$('mach').value=m}catch(e){}
+const se=()=>$('mach').value==='se700';
+function hoop(){if(se())return{w:1000,h:1000};const[w,h]=$('hoop').value.split('x').map(Number);return{w:w*10,h:h*10}}
+function applyMachine(){$('hooprow').hidden=se();$('se700card').hidden=!se();if(se())$('fmt').value='pes'}
+const threadName=c=>PECT[nearest(hex2rgb(c),PECT)][3];
+function push(){undo.push(clone(design));if(undo.length>40)undo.shift();redo=[]}
+function total(){let n=0;for(const p of design.parts)if(!p.hidden)n+=p.pts.length;return n}
+const FABRICS=[['#f7f5f0','White cotton'],['#e6dcc8','Natural linen'],['#a9abae','Heather gray'],['#1c1c1e','Black'],['#1f2a44','Navy'],['#3d5c7d','Denim'],['#a8232c','Red'],['#2e4a39','Forest green'],['#f0c6cf','Pink'],['#c8b48c','Khaki']];
+let fabric='#f7f5f0',weave=null,weaveFor='';
+try{const f=localStorage.getItem('sfe-fabric');if(/^#[0-9a-f]{6}$/i.test(f||''))fabric=f}catch(e){}
+const isDark=h=>{const[r,g,b]=hex2rgb(h);return .2126*r+.7152*g+.0722*b<128};
+function getWeave(){if(weave&&weaveFor===fabric)return weave;const c=document.createElement('canvas');c.width=c.height=6;const g=c.getContext('2d'),d=isDark(fabric);
+  g.fillStyle=fabric;g.fillRect(0,0,6,6);g.fillStyle=d?'rgba(255,255,255,.07)':'rgba(60,50,30,.10)';g.fillRect(0,0,6,1);g.fillRect(0,3,6,1);g.fillStyle=d?'rgba(255,255,255,.045)':'rgba(60,50,30,.07)';g.fillRect(0,0,1,6);g.fillRect(3,0,1,6);
+  weaveFor=fabric;return weave=ctx.createPattern(c,'repeat')}
+function renderFabrics(){const bar=$('fabrics');bar.innerHTML='<span class="meta">Fabric</span>'+FABRICS.map(([c,n])=>`<button class="sw" data-c="${c}" style="background:${c}" aria-label="${n}" title="${n}" aria-pressed="${c===fabric}"></button>`).join('')+`<input type="color" id="fabCustom" aria-label="Any fabric color" title="Any color"><span class="meta" id="fabName"></span>`;
+  $('fabCustom').value=fabric;const m=FABRICS.find(f=>f[0]===fabric);$('fabName').textContent=m?m[1]:'Custom'}
+function setFabric(c){fabric=c;try{localStorage.setItem('sfe-fabric',c)}catch(e){}draw()}
+$('fabrics').addEventListener('click',e=>{const b=e.target.closest('.sw');if(b){setFabric(b.dataset.c);renderFabrics()}});
+$('fabrics').addEventListener('input',e=>{if(e.target.id==='fabCustom'){setFabric(e.target.value);$('fabName').textContent='Custom';$('fabrics').querySelectorAll('.sw').forEach(b=>b.setAttribute('aria-pressed','false'))}});
+renderFabrics();
+/* garment mockup */
+const GSPEC={tee:{name:'T-shirt',W:{S:457,M:508,L:559,XL:610},L:{S:711,M:737,L:762,XL:787},drop:80,nw:85,sl:110},
+  crew:{name:'Crewneck',W:{S:508,M:559,L:610,XL:660},L:{S:660,M:686,L:711,XL:737},drop:80,nw:90,sl:150},
+  hood:{name:'Hoodie',W:{S:508,M:559,L:610,XL:660},L:{S:660,M:686,L:711,XL:737},drop:95,nw:95,sl:150}};
+const LAYOUTS={high:{n:'High center',off:45,x:0},center:{n:'Center chest',off:90,x:0},mid:{n:'Mid chest',off:160,x:0},left:{n:'Left chest',off:60,x:100}};
+const JACKETS={'#3e5a7e':'Denim','#26262a':'Black','#5a6142':'Olive','#a8845a':'Tan'};
+let mode='hoop',gType='tee',gSize='M',gLay='center',gOff=90,gJacket=false,gJColor='#3e5a7e',gCells=[];
+try{const g=JSON.parse(localStorage.getItem('sfe-garment')||'{}');if(GSPEC[g.t])gType=g.t;if(['S','M','L','XL'].includes(g.s))gSize=g.s;if(LAYOUTS[g.l]||g.l==='all')gLay=g.l;if(g.o>=20&&g.o<=260)gOff=g.o;gJacket=!!g.j;if(JACKETS[g.c])gJColor=g.c}catch(e){}
+const saveG=()=>{try{localStorage.setItem('sfe-garment',JSON.stringify({t:gType,s:gSize,l:gLay,o:gOff,j:gJacket,c:gJColor}))}catch(e){}};
+const shade=(h,a)=>{const c=hex2rgb(h).map(v=>a<0?v*(1+a):v+(255-v)*a);return`rgb(${c.map(v=>Math.round(v)).join(',')})`};
+const inch=mmv=>(mmv/25.4).toFixed(1);
+function gGeom(){const sp=GSPEC[gType],w=sp.W[gSize]/2,L=sp.L[gSize],ext=gJacket?w+290:w+sp.sl+10;
+  return{...sp,w,L,b:[-ext,gType==='hood'?-310:-50,ext,L+50]}}
+function bodyPath(g){const{w,L,nw}=g,P=new Path2D(),R=gType==='tee'?
+    [[w-25,32],[w+100,165],[w+62,250],[w+2,212],[w+4,L],[0,L+6]]:
+    [[w-15,40],[w+62,190],[w+140,640],[w+146,700],[w+62,708],[w+52,640],[w+4,265],[w+2,L],[0,L+4]];
+  P.moveTo(nw,0);for(const[x,y]of R)P.lineTo(x,y);for(const[x,y]of R.slice().reverse())P.lineTo(-x,y);P.lineTo(-nw,0);P.quadraticCurveTo(0,26,nw,0);P.closePath();return P}
+function neckPath(g){const{nw,drop}=g,P=new Path2D();P.moveTo(-nw,0);P.bezierCurveTo(-nw,drop*.75,-nw*.45,drop,0,drop);P.bezierCurveTo(nw*.45,drop,nw,drop*.75,nw,0);return P}
+function jacketEdge(g,y){const pts=[[g.nw+12,40],[105,260],[155,g.L+40]];if(y<=pts[0][1])return pts[0][0];
+  for(let i=1;i<pts.length;i++)if(y<=pts[i][1]){const[a,b]=[pts[i-1],pts[i]];return a[0]+(b[0]-a[0])*(y-a[1])/(b[1]-a[1])}return pts[2][0]}
+function drawGarmentBase(g,k,col){const px=1/k,line=shade(col,isDark(col)?.35:-.28),seam=shade(col,isDark(col)?.22:-.18);
+  ctx.lineJoin='round';ctx.lineCap='round';
+  if(gType==='hood'){const H=new Path2D();H.moveTo(-g.nw-40,30);H.bezierCurveTo(-g.nw-160,-190,-80,-305,0,-305);H.bezierCurveTo(80,-305,g.nw+160,-190,g.nw+40,30);H.closePath();
+    ctx.fillStyle=shade(col,-.12);ctx.fill(H);ctx.lineWidth=1.2*px;ctx.strokeStyle=line;ctx.stroke(H)}
+  if(gJacket){ctx.fillStyle=shade(gJColor,-.3);ctx.beginPath();ctx.roundRect(-g.nw-22,-48,2*g.nw+44,70,18);ctx.fill()}
+  const B=bodyPath(g);ctx.save();ctx.shadowColor='rgba(20,25,40,.28)';ctx.shadowBlur=18;ctx.shadowOffsetY=6;ctx.fillStyle=col;ctx.fill(B);ctx.restore();
+  ctx.save();ctx.clip(B);
+  const gr=ctx.createLinearGradient(-g.w-g.sl,0,g.w+g.sl,0);gr.addColorStop(0,'rgba(0,0,0,.16)');gr.addColorStop(.3,'rgba(0,0,0,0)');gr.addColorStop(.7,'rgba(0,0,0,0)');gr.addColorStop(1,'rgba(0,0,0,.16)');
+  ctx.fillStyle=gr;ctx.fillRect(-g.w-300,-50,2*g.w+600,g.L+100);
+  ctx.setLineDash([3,2.5]);ctx.lineWidth=1*px;ctx.strokeStyle=seam;
+  if(gType==='tee'){ctx.beginPath();ctx.moveTo(g.w-25,32);ctx.lineTo(g.w+2,212);ctx.moveTo(-g.w+25,32);ctx.lineTo(-g.w-2,212);ctx.moveTo(g.w+92,172);ctx.lineTo(g.w+56,243);ctx.moveTo(-g.w-92,172);ctx.lineTo(-g.w-56,243);ctx.moveTo(-g.w,g.L-22);ctx.lineTo(g.w,g.L-22);ctx.stroke()}
+  else{ctx.beginPath();ctx.moveTo(g.w-15,40);ctx.lineTo(g.w+4,265);ctx.moveTo(-g.w+15,40);ctx.lineTo(-g.w-4,265);ctx.moveTo(g.w+52,640);ctx.lineTo(g.w+140,640);ctx.moveTo(-g.w-52,640);ctx.lineTo(-g.w-140,640);ctx.moveTo(-g.w,g.L-65);ctx.lineTo(g.w,g.L-65);ctx.stroke();
+    ctx.setLineDash([]);ctx.fillStyle='rgba(0,0,0,.05)';ctx.fillRect(-g.w-10,g.L-65,2*g.w+20,80)}
+  ctx.setLineDash([]);
+  if(gType==='hood'){const pk=new Path2D(),w=g.w,L=g.L;pk.moveTo(-.42*w,L-330);pk.lineTo(.42*w,L-330);pk.quadraticCurveTo(.47*w,L-210,.62*w,L-160);pk.lineTo(.62*w,L-70);pk.lineTo(-.62*w,L-70);pk.lineTo(-.62*w,L-160);pk.quadraticCurveTo(-.47*w,L-210,-.42*w,L-330);pk.closePath();
+    ctx.fillStyle='rgba(0,0,0,.05)';ctx.fill(pk);ctx.setLineDash([3,2.5]);ctx.lineWidth=1*px;ctx.strokeStyle=seam;ctx.stroke(pk);ctx.setLineDash([]);ctx.lineWidth=1.2*px;ctx.strokeStyle=line;ctx.beginPath();ctx.moveTo(.42*w,L-330);ctx.quadraticCurveTo(.47*w,L-210,.62*w,L-160);ctx.moveTo(-.42*w,L-330);ctx.quadraticCurveTo(-.47*w,L-210,-.62*w,L-160);ctx.stroke()}
+  ctx.restore();
+  const N=neckPath(g),inside=new Path2D(N);inside.quadraticCurveTo(0,26,-g.nw,0);
+  ctx.fillStyle=shade(col,-.3);ctx.fill(inside);
+  if(gType==='hood'){const IH=new Path2D();IH.moveTo(-g.nw,2);IH.bezierCurveTo(-g.nw-25,-150,g.nw+25,-150,g.nw,2);IH.closePath();ctx.fillStyle=shade(col,-.32);ctx.fill(IH)}
+  ctx.lineWidth=(gType==='hood'?24:14);ctx.strokeStyle=shade(col,isDark(col)?.06:-.06);ctx.stroke(N);
+  ctx.lineWidth=1*px;ctx.strokeStyle=seam;ctx.setLineDash([3,2.5]);ctx.save();ctx.translate(0,gType==='hood'?12:7);ctx.stroke(N);ctx.restore();ctx.setLineDash([]);
+  ctx.lineWidth=1.2*px;ctx.strokeStyle=line;ctx.stroke(B)}
+function drawGarmentTop(g,k,col){const px=1/k;
+  if(gType==='hood'){const sc=isDark(col)?'#e9e6df':shade(col,-.08);
+    for(const sx of[-1,1]){ctx.fillStyle=shade(col,-.4);ctx.beginPath();ctx.arc(sx*32,g.drop+6,5,0,7);ctx.fill();
+      ctx.strokeStyle=sc;ctx.lineWidth=6;ctx.beginPath();ctx.moveTo(sx*32,g.drop+6);ctx.quadraticCurveTo(sx*30,g.drop+150,sx*40,g.drop+250);ctx.stroke();
+      ctx.strokeStyle='#8c9097';ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(sx*40,g.drop+250);ctx.lineTo(sx*41,g.drop+280);ctx.stroke()}}
+  if(gJacket){const J=gJColor,jw=g.w+28,JL=g.L+45,P=new Path2D();
+    const pts=[[g.nw+6,-26],[jw-14,26],[jw+62,182],[jw+150,650],[jw+156,712],[jw+68,720],[jw+56,652],[jw+6,272],[jw+4,JL],[155,JL],[105,260],[g.nw+12,40]];
+    P.moveTo(...pts[0]);for(const q of pts.slice(1))P.lineTo(...q);P.closePath();
+    const lap=new Path2D();lap.moveTo(g.nw+6,-26);lap.lineTo(g.nw+75,-30);lap.lineTo(124,215);lap.lineTo(105,260);lap.lineTo(g.nw+12,40);lap.closePath();
+    for(const sx of[-1,1]){ctx.save();ctx.scale(sx,1);
+      ctx.save();ctx.shadowColor='rgba(0,0,0,.45)';ctx.shadowBlur=16;ctx.shadowOffsetX=-5*sx;ctx.fillStyle=J;ctx.fill(P);ctx.restore();
+      ctx.save();ctx.clip(P);const gr=ctx.createLinearGradient(100,0,jw+160,0);gr.addColorStop(0,'rgba(255,255,255,.06)');gr.addColorStop(1,'rgba(0,0,0,.22)');ctx.fillStyle=gr;ctx.fillRect(0,-60,jw+200,JL+80);ctx.restore();
+      ctx.fillStyle=shade(J,-.2);ctx.fill(lap);ctx.lineWidth=1.2*px;ctx.strokeStyle=shade(J,-.5);ctx.stroke(P);ctx.stroke(lap);
+      ctx.setLineDash([3,2.5]);ctx.lineWidth=1*px;ctx.strokeStyle=shade(J,.28);ctx.beginPath();ctx.moveTo(jw-14,26);ctx.lineTo(jw+6,272);ctx.moveTo(jw+56,652);ctx.lineTo(jw+150,650);ctx.moveTo(128,262);ctx.lineTo(178,JL-4);ctx.moveTo(jw-4,JL-40);ctx.lineTo(160,JL-40);ctx.stroke();
+      ctx.lineWidth=5;ctx.strokeStyle='#9aa0a8';ctx.beginPath();ctx.moveTo(108,262);ctx.lineTo(158,JL-2);ctx.stroke();ctx.setLineDash([]);
+      ctx.restore()}}}
+function placeDesign(g,lay,off){const b=bbox(P()),tx=lay.x*10,ty=(g.drop+off)*10;return{dx:tx-(b.x0+b.x1)/2,dy:ty-b.y0,b}}
+function drawDesignAt(gx,gy,k,dx,dy){const su=k/10,lw=Math.max(.5,4*su);let budget=+$('sim').value;
+  for(const pt of design.parts){if(pt.hidden||budget<=0)continue;const n=Math.min(budget,pt.pts.length);budget-=pt.pts.length;
+    const[path]=partPath(pt.pts,n,gx+dx*su,gy+dy*su,su);strokeThread(ctx,path,pt.color,lw)}}
+function drawOne(gx,gy,k,lay,off){const g=gGeom(),col=fabric;
+  ctx.save();ctx.translate(gx,gy);ctx.scale(k,k);drawGarmentBase(g,k,col);ctx.restore();
+  const{dx,dy}=placeDesign(g,lay,off);drawDesignAt(gx,gy,k,dx,dy);
+  ctx.save();ctx.translate(gx,gy);ctx.scale(k,k);drawGarmentTop(g,k,col);ctx.restore()}
+function gFitView(){const W=cv.clientWidth,H=cv.clientHeight,b=gGeom().b,k=Math.min(W/(b[2]-b[0]),H/(b[3]-b[1]))*.94;
+  view.s=k/10;view.ox=W/2-(b[0]+b[2])/2*k;view.oy=H/2-(b[1]+b[3])/2*k}
+function drawMockup(W,H){const bg=ctx.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#e7eaf1');bg.addColorStop(1,'#d3d8e3');ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
+  gCells=[];
+  if(gLay==='all'){const keys=Object.keys(LAYOUTS),g=gGeom(),lab=24,b=[-(g.w+70),gType==='hood'?-120:-60,g.w+70,g.drop+360];
+    let best=null;for(const cols of[1,2,4]){const rows=Math.ceil(keys.length/cols),cw=W/cols,ch=H/rows,k=Math.min((cw-12)/(b[2]-b[0]),(ch-lab-10)/(b[3]-b[1]));if(!best||k>best.k)best={cols,cw,ch,k}}
+    const{cols,cw,ch,k}=best;
+    keys.forEach((key,i)=>{const cx=(i%cols)*cw,cy=Math.floor(i/cols)*ch;
+      const gx=cx+cw/2-(b[0]+b[2])/2*k,gy=cy+6+(ch-lab-10)/2-(b[1]+b[3])/2*k;
+      ctx.save();ctx.beginPath();ctx.roundRect(cx+6,cy+6,cw-12,ch-lab-10,10);ctx.clip();ctx.fillStyle='rgba(255,255,255,.35)';ctx.fillRect(cx,cy,cw,ch);
+      drawOne(gx,gy,k,LAYOUTS[key],LAYOUTS[key].off);ctx.restore();
+      ctx.fillStyle='#1a2036';ctx.font='600 14px Archivo, system-ui, sans-serif';ctx.textAlign='center';ctx.fillText(LAYOUTS[key].n,cx+cw/2,cy+ch-10);
+      gCells.push({x:cx,y:cy,w:cw,h:ch,key})});
+    ctx.textAlign='start';return}
+  if(view.fit)gFitView();
+  drawOne(view.ox,view.oy,view.s*10,LAYOUTS[gLay],gOff)}
+function gInfo(){const el=$('ginfo');if(mode!=='garment'){el.textContent='';return}
+  const g=gGeom(),b=bbox(P()),wmm=(b.x1-b.x0)/10,hmm=(b.y1-b.y0)/10,sz=`${gSize} ${GSPEC[gType].name.toLowerCase()} (${inch(g.W[gSize])} in across the chest)`;
+  if(gLay==='all'){el.textContent=`Comparing layouts on a ${sz}. Tap one to pick it.`;return}
+  const lay=LAYOUTS[gLay],top=g.drop+gOff,y0=top,y1=top+hmm,x0=lay.x-wmm/2,x1=lay.x+wmm/2,notes=[`Design ${inch(wmm)} × ${inch(hmm)} in, top edge ${inch(gOff)} in below the collar, on a ${sz}.`];
+  if(gJacket){const edge=Math.min(jacketEdge(g,y0),jacketEdge(g,y1)),hid=Math.max(Math.abs(x0),Math.abs(x1))>edge;
+    notes.push(hid?`Partly hidden by the open jacket: it shows about ${inch(2*Math.min(jacketEdge(g,y0),jacketEdge(g,y1)))} in of shirt at that height.`:'Fully visible with the jacket open.')}
+  const hit=(a,b)=>x0<b&&x1>a;if(gType==='hood'&&(hit(26,46)||hit(-46,-26))&&y0<g.drop+285&&y1>g.drop)notes.push(lay.x?'The left drawstring hangs over part of this.':'The drawstrings hang over the edges of this. A design under about 2 in wide sits between them, or try Left chest.');
+  if(gType==='hood'&&y1>g.L-330&&x0<.42*g.w&&x1>-.42*g.w)notes.push('This runs into the front pocket.');
+  el.textContent=notes.join(' ')}
+function renderG(){$('gctl').hidden=mode!=='garment';$('mHoop').setAttribute('aria-pressed',mode==='hoop');$('mGar').setAttribute('aria-pressed',mode==='garment');
+  $('gType').value=gType;$('gSize').value=gSize;$('gJacket').checked=gJacket;$('gJColor').value=gJColor;$('gJColor').disabled=!gJacket;
+  $('glay').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===gLay));
+  $('goffrow').hidden=gLay==='all';$('gOff').value=gOff;$('gOffV').textContent=`${inch(gOff)} in · ${gOff} mm`;gInfo()}
+function setMode(m){if(splitMode)endSplit();mode=m;view=views[m];renderG();draw()}
+function setLayout(l){gLay=l;if(LAYOUTS[l])gOff=LAYOUTS[l].off;views.garment.fit=true;saveG();renderG();draw()}
+$('mHoop').onclick=()=>setMode('hoop');$('mGar').onclick=()=>setMode('garment');
+$('glay').addEventListener('click',e=>{const b=e.target.closest('button[data-l]');if(b)setLayout(b.dataset.l)});
+$('gType').onchange=e=>{gType=e.target.value;views.garment.fit=true;saveG();renderG();draw()};
+$('gSize').onchange=e=>{gSize=e.target.value;views.garment.fit=true;saveG();renderG();draw()};
+$('gJacket').onchange=e=>{gJacket=e.target.checked;views.garment.fit=true;saveG();renderG();draw()};
+$('gJColor').onchange=e=>{gJColor=e.target.value;saveG();draw()};
+$('gOff').oninput=e=>{gOff=+e.target.value;saveG();$('gOffV').textContent=`${inch(gOff)} in · ${gOff} mm`;gInfo();draw()};
+function fitView(){const W=cv.clientWidth,H=cv.clientHeight,b=bbox(P()),hp=hoop();
+  const w=Math.max(hp.w,b.x1-b.x0)*1.12,h=Math.max(hp.h,b.y1-b.y0)*1.12;
+  view.s=Math.min(W/w,H/h);view.ox=W/2-(b.x0+b.x1)/2*view.s;view.oy=H/2-(b.y0+b.y1)/2*view.s}
+function partPath(pts,n,tx,ty,s){const path=new Path2D(),jp=new Path2D();let pen=false,px=0,py=0;
+  for(let i=0;i<n;i++){const p=pts[i],X=tx+p.x*s,Y=ty+p.y*s;
+    if(p.c===JUMP){if(pen){jp.moveTo(px,py);jp.lineTo(X,Y)}path.moveTo(X,Y);pen=true}
+    else if(p.c===ST){pen?path.lineTo(X,Y):path.moveTo(X,Y);pen=true}
+    if(p.c!==TRIM){px=X;py=Y}}
+  return[path,jp]}
+function strokeThread(g,path,color,lw){
+  g.strokeStyle='rgba(0,0,0,.18)';g.lineWidth=lw;g.save();g.translate(.6,.8);g.stroke(path);g.restore();
+  g.strokeStyle=color;g.lineWidth=lw;g.stroke(path);
+  g.strokeStyle='rgba(255,255,255,.28)';g.lineWidth=lw*.35;g.save();g.translate(-lw*.15,-lw*.15);g.stroke(path);g.restore()}
+function draw(){const dpr=devicePixelRatio||1,W=cv.clientWidth,H=cv.clientHeight;
+  if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}
+  if(mode==='garment'){ctx.setTransform(dpr,0,0,dpr,0,0);drawMockup(W,H);return}
+  if(view.fit)fitView();
+  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle=getWeave();ctx.fillRect(0,0,W,H);
+  const{s,ox,oy}=view,b=bbox(P()),hp=hoop(),cx=(b.x0+b.x1)/2,cy=(b.y0+b.y1)/2;
+  const hx=ox+(cx-hp.w/2)*s,hy=oy+(cy-hp.h/2)*s,hw=hp.w*s,hh=hp.h*s,rad=Math.min(hw,hh)*.12;
+  ctx.lineWidth=Math.max(6,Math.min(16,hw*.035));ctx.strokeStyle='rgba(60,40,20,.18)';ctx.beginPath();ctx.roundRect(hx+3,hy+4,hw,hh,rad);ctx.stroke();
+  ctx.strokeStyle='#c08a52';ctx.beginPath();ctx.roundRect(hx,hy,hw,hh,rad);ctx.stroke();
+  ctx.lineWidth=1.5;ctx.strokeStyle='#e8c597';ctx.beginPath();ctx.roundRect(hx-3,hy-3,hw+6,hh+6,rad+3);ctx.stroke();
+  ctx.strokeStyle=isDark(fabric)?'rgba(255,255,255,.22)':'rgba(30,40,80,.18)';ctx.lineWidth=1;ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(ox+cx*s-12,oy+cy*s);ctx.lineTo(ox+cx*s+12,oy+cy*s);ctx.moveTo(ox+cx*s,oy+cy*s-12);ctx.lineTo(ox+cx*s,oy+cy*s+12);ctx.stroke();ctx.setLineDash([]);
+  const lw=Math.max(.8,4*s),show=$('jumps').checked;let budget=+$('sim').value;
+  ctx.lineCap='round';ctx.lineJoin='round';
+  design.parts.forEach((pt,i)=>{if(pt.hidden||budget<=0)return;const n=Math.min(budget,pt.pts.length);budget-=pt.pts.length;
+    const[path,jp]=partPath(pt.pts,n,ox,oy,s);ctx.globalAlpha=sel>=0&&i!==sel?.3:1;
+    if(show){ctx.strokeStyle=isDark(fabric)?'rgba(255,255,255,.6)':'rgba(40,50,90,.55)';ctx.lineWidth=1;ctx.setLineDash([3,3]);ctx.stroke(jp);ctx.setLineDash([])}
+    strokeThread(ctx,path,pt.color,lw)});
+  ctx.globalAlpha=1;
+  if(lasso&&lasso.length>1){ctx.beginPath();lasso.forEach((q,k)=>k?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]));ctx.closePath();ctx.fillStyle='rgba(230,57,70,.10)';ctx.fill();ctx.lineWidth=2;ctx.strokeStyle='#e63946';ctx.setLineDash([6,4]);ctx.stroke();ctx.setLineDash([])}
+  if(sel>=0&&!cur().hidden){const q=bbox({blocks:[cur()]}),x=ox+q.x0*s-8,y=oy+q.y0*s-8,w=(q.x1-q.x0)*s+16,h=(q.y1-q.y0)*s+16;
+    ctx.lineWidth=3;ctx.strokeStyle='#fff';ctx.strokeRect(x,y,w,h);ctx.lineWidth=1.5;ctx.strokeStyle='#e63946';ctx.setLineDash([6,4]);ctx.strokeRect(x,y,w,h);ctx.setLineDash([])}}
+function thumb(c,pt){const g=c.getContext('2d'),q=bbox({blocks:[{pts:pt.pts}]}),w=Math.max(q.x1-q.x0,1),h=Math.max(q.y1-q.y0,1),k=Math.min(72/w,72/h);
+  g.fillStyle='#f7f5f0';g.fillRect(0,0,88,88);g.lineCap='round';g.lineJoin='round';
+  const[path]=partPath(pt.pts,pt.pts.length,44-(q.x0+q.x1)/2*k,44-(q.y0+q.y1)/2*k,k);strokeThread(g,path,pt.color,Math.max(1.4,4*k))}
+function runs(){const r=[];
+  design.parts.forEach((p,i)=>{const L=r[r.length-1];if(L&&L.color.toLowerCase()===p.color.toLowerCase())L.e=i;else r.push({s:i,e:i,color:p.color})});
+  for(const x of r){const ps=design.parts.slice(x.s,x.e+1);x.hidden=ps.every(p=>p.hidden);x.st=ps.reduce((n,p)=>n+(p.hidden?0:stc(p)),0)}
+  return r}
+function renderLayers(){const ul=$('layers'),n=design.parts.length,order=design.parts.map((p,i)=>i).reverse();
+  ul.innerHTML=order.map(i=>{const p=design.parts[i];return`<li data-i="${i}" tabindex="0" class="${i===sel?'sel ':''}${p.hidden?'off':''}" aria-label="Part ${i+1}"><canvas width="88" height="88"></canvas><div class="nm">Part ${i+1}<small>${threadName(p.color)} · ${fmtN(stc(p))} st</small></div><div class="acts"><button data-a="fwd" ${i<n-1?'':'disabled'} aria-label="Move part ${i+1} forward">↑</button><button data-a="back" ${i?'':'disabled'} aria-label="Move part ${i+1} back">↓</button><button data-a="hide">${p.hidden?'Show':'Hide'}</button></div></li>`}).join('');
+  ul.querySelectorAll('canvas').forEach(c=>thumb(c,design.parts[+c.parentNode.dataset.i]))}
+function scrollToSel(){const ul=$('layers'),li=ul.querySelector('li.sel');if(!li)return;
+  if(li.offsetTop<ul.scrollTop||li.offsetTop+li.offsetHeight>ul.scrollTop+ul.clientHeight)ul.scrollTop=li.offsetTop-8}
+function renderSel(){const on=sel>=0;$('selBar').hidden=!on;$('pasteRow').hidden=!clip;if(clip){$('paste').textContent=sel>=0?'Paste above selected':'Paste on top';$('pasteInfo').textContent=`Clipboard: ${clip.label}`}
+  $('xtarget').textContent=on?`Applies to the selected part (Part ${sel+1}). Tap Done to change the whole design.`:'Applies to the whole design.';
+  if(!on)return;const p=cur(),below=design.parts[sel-1];
+  $('selColor').value=p.color;$('selName').innerHTML=`Part ${sel+1}<small></small>`;$('selName').querySelector('small').textContent=`${threadName(p.color)} · ${fmtN(stc(p))} stitches`;
+  $('selHide').textContent=p.hidden?'Show':'Hide';$('fwd').disabled=$('toFront').disabled=sel===design.parts.length-1;$('back').disabled=$('toBack').disabled=sel===0;
+  $('selMerge').disabled=!below||below.color.toLowerCase()!==p.color.toLowerCase();
+  $('selMerge').title=$('selMerge').disabled?'Only parts of the same color can merge':''}
+function refresh(keepSim){if(sel>=design.parts.length)sel=-1;
+  const st=stats(M()),b=bbox(P()),w=b.x1-b.x0,h=b.y1-b.y0,hp=hoop();
+  const min=Math.max(1,Math.round(st.st/(se()?400:750)));
+  const rows=[['Size',`${mm(w)} × ${mm(h)} mm`],['Stitches',fmtN(st.st)],['Colors',st.co],['Parts',design.parts.filter(p=>!p.hidden).length],['Trims',fmtN(st.tr)],['Sew time',`about ${min} min`]];
+  $('stats').innerHTML=rows.map(r=>`<dt>${r[0]}</dt><dd></dd>`).join('');
+  [...$('stats').querySelectorAll('dd')].forEach((dd,i)=>dd.textContent=rows[i][1]);
+  const f=$('fit'),ok=w<=hp.w&&h<=hp.h,rot=h<=hp.w&&w<=hp.h;
+  f.className='fit'+(ok?'':' bad');
+  const where=se()?'the SE700’s 4 × 4 in hoop':'this hoop',tooMany=se()&&st.st>100000;
+  f.textContent=(ok?`Fits ${where} with ${mm(hp.w-w)} × ${mm(hp.h-h)} mm to spare.`:rot?'Too big as placed. Rotating 90° makes it fit.':`Too big for ${where} by ${mm(Math.max(0,w-hp.w))} × ${mm(Math.max(0,h-hp.h))} mm. Use Fit to hoop, or pick a smaller design.`)+(tooMany?' Also over the SE700’s 100,000-stitch limit.':'');
+  if(tooMany)f.className='fit bad';
+  $('fitHoop').hidden=ok;
+  $('fname').textContent=`${fileName} · ${fileFmt}`;
+  const R=runs(),ul=$('blocks');
+  ul.innerHTML=R.map((r,i)=>`<li class="${r.hidden?'off':''}"><input type="color" data-k="${i}" aria-label="Thread color ${i+1}"><div class="nm">Color ${i+1}<small>${threadName(r.color)} · ${fmtN(r.st)} st</small></div><div class="acts"><button data-a="up" data-k="${i}" aria-label="Sew color ${i+1} earlier" ${i?'':'disabled'}>↑</button><button data-a="dn" data-k="${i}" aria-label="Sew color ${i+1} later" ${i<R.length-1?'':'disabled'}>↓</button><button data-a="hide" data-k="${i}">${r.hidden?'Show':'Hide'}</button><button data-a="del" data-k="${i}" aria-label="Delete color ${i+1}">✕</button></div></li>`).join('');
+  ul.querySelectorAll('input[type=color]').forEach(inp=>inp.value=R[+inp.dataset.k].color);
+  renderLayers();renderSel();
+  simMax=Math.max(1,total());const sim=$('sim'),atEnd=+sim.value>=+sim.max;sim.max=simMax;if(!keepSim||atEnd)sim.value=simMax;
+  simLabel();updPct();gInfo();$('undo').disabled=!undo.length;$('redo').disabled=!redo.length;draw()}
+function simLabel(){const v=+$('sim').value;$('simv').textContent=v>=simMax?'All stitches':`${fmtN(v)} of ${fmtN(simMax)}`}
+function updPct(){const b=bbox(tgt()),p=(+$('pct').value||100)/100,el=$('pctv');
+  el.textContent=`New size ${mm((b.x1-b.x0)*p)} × ${mm((b.y1-b.y0)*p)} mm.`+(Math.abs(p-1)>.2?' Stitch count stays the same, so scaling more than 20% can leave gaps or bunch up the thread.':'');
+  el.classList.toggle('warn',Math.abs(p-1)>.2)}
+function op(f,msg){const so=cur();push();const r=f();const t=r&&r.pts?r:so;sel=t?design.parts.indexOf(t):-1;refresh(true);if(msg)toast(msg)}
+function select(i){sel=i;refresh(true);if(i>=0)scrollToSel()}
+const who=()=>sel>=0?`Part ${sel+1}`:'Design';
+$('doScale').onclick=()=>{const p=(+$('pct').value||100)/100;if(p<=0||p===1)return;op(()=>xformPts(tgt(),(x,y)=>[x*p,y*p]),`${who()} scaled to ${Math.round(p*100)}%`);$('pct').value=100;updPct()};
+$('pct').oninput=updPct;
+const rot=d=>{const a=d*Math.PI/180,c=Math.cos(a),s=Math.sin(a);op(()=>xformPts(tgt(),(x,y)=>[x*c-y*s,x*s+y*c]),`${who()} rotated ${d}°`)};
+$('rl').onclick=()=>rot(-90);$('rr').onclick=()=>rot(90);$('doRot').onclick=()=>{const d=+$('ang').value;if(d)rot(d)};
+$('fh').onclick=()=>op(()=>xformPts(tgt(),(x,y)=>[-x,y]),`${who()} mirrored left to right`);
+$('fv').onclick=()=>op(()=>xformPts(tgt(),(x,y)=>[x,-y]),`${who()} mirrored top to bottom`);
+$('ctr').onclick=()=>op(()=>{const b=bbox(P()),cx=(b.x0+b.x1)/2,cy=(b.y0+b.y1)/2;for(const pt of design.parts)for(const p of pt.pts){p.x-=cx;p.y-=cy}},'Design centered on the needle start point');
+$('doShort').onclick=()=>{const m=(+$('minl').value||.3)*10;push();const n=removeShort(P(),m);if(!n){undo.pop();toast('No stitches that short');return}refresh(true);toast(`Removed ${fmtN(n)} short stitches`)};
+$('jumps').onchange=draw;
+$('mach').onchange=()=>{try{localStorage.setItem('sfe-mach',$('mach').value)}catch(e){}applyMachine();view.fit=true;refresh(true)};
+$('fitHoop').onclick=()=>{const b=bbox(P()),hp=hoop(),w=b.x1-b.x0,h=b.y1-b.y0,p=Math.min((hp.w-10)/w,(hp.h-10)/h);
+  if(p>=1){toast('Already fits the hoop');return}
+  op(()=>xformPts(P(),(x,y)=>[x*p,y*p]),`Shrunk to ${Math.round(p*100)}% to fit`+(p<.8?'. Big reductions can make stitches pile up, so test-sew it first.':''))};
+$('snap').onclick=()=>op(()=>{for(const pt of design.parts)pt.color=rgb2hex(PECT[nearest(hex2rgb(pt.color),PECT)])},'Colors set to the nearest Brother threads');
+$('hoop').onchange=()=>{try{localStorage.setItem('sfe-hoop',$('hoop').value)}catch(e){}view.fit=true;refresh(true)};
+$('sim').oninput=()=>{simLabel();draw()};
+/* colors: one swatch per run of same-colored parts */
+const startEdit=()=>{if(!editing){push();editing=true;$('undo').disabled=false}};
+$('blocks').addEventListener('input',e=>{const k=e.target.dataset.k;if(e.target.type!=='color'||k==null)return;startEdit();
+  const r=runs()[+k];if(!r)return;for(let i=r.s;i<=r.e;i++)design.parts[i].color=e.target.value;draw()});
+$('blocks').addEventListener('change',e=>{if(e.target.type==='color'){editing=false;refresh(true)}});
+$('blocks').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const k=+t.dataset.k,a=t.dataset.a,R=runs(),r=R[k],Ps=design.parts;
+  if(a==='del'&&!r.hidden&&R.filter(x=>!x.hidden).length<=1){toast('A design needs at least one visible color');return}
+  op(()=>{const swap=(x,y)=>{const A=Ps.slice(x.s,x.e+1),B=Ps.slice(y.s,y.e+1);Ps.splice(x.s,y.e-x.s+1,...B,...A)};
+    if(a==='up')swap(R[k-1],r);if(a==='dn')swap(r,R[k+1]);
+    if(a==='hide'){const v=!r.hidden;for(let i=r.s;i<=r.e;i++)Ps[i].hidden=v}
+    if(a==='del')Ps.splice(r.s,r.e-r.s+1)},a==='del'?`Deleted color ${k+1}`:null)});
+/* layers */
+const move=(i,j)=>{const Ps=design.parts,[p]=Ps.splice(i,1);Ps.splice(j,0,p);return p};
+$('layers').addEventListener('click',e=>{const li=e.target.closest('li');if(!li)return;const i=+li.dataset.i,b=e.target.closest('button');
+  if(!b){select(i===sel?-1:i);return}
+  const a=b.dataset.a,p=design.parts[i];
+  if(a==='hide'){op(()=>{p.hidden=!p.hidden});return}
+  op(()=>{move(i,a==='fwd'?i+1:i-1);return sel===i?p:null})});
+$('layers').addEventListener('keydown',e=>{const li=e.target.closest('li');if(li&&e.target===li&&(e.key==='Enter'||e.key===' ')){e.preventDefault();select(+li.dataset.i)}});
+$('selNone').onclick=()=>select(-1);
+$('fwd').onclick=()=>op(()=>move(sel,sel+1),'Moved forward');
+$('back').onclick=()=>op(()=>move(sel,sel-1),'Moved back');
+$('toFront').onclick=()=>op(()=>move(sel,design.parts.length-1),'Moved to the front: it now sews last');
+$('toBack').onclick=()=>op(()=>move(sel,0),'Moved to the back: it now sews first');
+$('selHide').onclick=()=>op(()=>{cur().hidden=!cur().hidden});
+$('selDup').onclick=()=>op(()=>{const c=clone({parts:[cur()]}).parts[0];for(const p of c.pts){p.x+=50;p.y+=50}design.parts.splice(sel+1,0,c);return c},'Duplicated 5 mm down and right');
+$('selMerge').onclick=()=>op(()=>{const a=design.parts[sel-1],b=cur();a.pts.push({x:a.pts[a.pts.length-1].x,y:a.pts[a.pts.length-1].y,c:TRIM},...b.pts);a.hidden=a.hidden&&b.hidden;design.parts.splice(sel,1);return a},'Merged into one part');
+const toClip=()=>{const p=cur();clip={part:clone({parts:[p]}).parts[0],label:`${threadName(p.color)}, ${fmtN(stc(p))} stitches`}};
+const canRemove=()=>cur().hidden||design.parts.filter(p=>!p.hidden).length>1;
+$('selCopy').onclick=()=>{toClip();renderSel();toast('Copied. Paste it here or into another design you open.')};
+$('selCut').onclick=()=>{if(!canRemove()){toast('A design needs at least one visible part');return}toClip();const n=sel+1;op(()=>{design.parts.splice(sel,1)},`Cut part ${n}. Paste it back, or open another design and paste it there.`)};
+$('paste').onclick=()=>{if(!clip)return;op(()=>{const c=clone({parts:[clip.part]}).parts[0];c.hidden=false;design.parts.splice(sel>=0?sel+1:design.parts.length,0,c);return c},'Pasted in its original spot. Use Move to place it.')};
+$('selDel').onclick=()=>{if(!cur().hidden&&design.parts.filter(p=>!p.hidden).length<=1){toast('A design needs at least one visible part');return}const n=sel+1;op(()=>{design.parts.splice(sel,1)},`Deleted part ${n}`)};
+const nudge=(dx,dy)=>{const st=+$('step').value;op(()=>{for(const p of cur().pts){p.x+=dx*st;p.y+=dy*st}})};
+$('nudge').addEventListener('click',e=>{const b=e.target.closest('button[data-d]');if(!b)return;const[dx,dy]=b.dataset.d.split(',').map(Number);nudge(dx,dy)});
+$('selColor').addEventListener('input',e=>{if(sel<0)return;startEdit();cur().color=e.target.value;draw()});
+$('selColor').addEventListener('change',()=>{editing=false;refresh(true)});
+$('undo').onclick=()=>{if(!undo.length)return;redo.push(clone(design));design=undo.pop();editing=false;refresh(true)};
+$('redo').onclick=()=>{if(!redo.length)return;undo.push(clone(design));design=redo.pop();refresh(true)};
+document.addEventListener('keydown',e=>{
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();(e.shiftKey?$('redo'):$('undo')).click();return}
+  if(/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName))return;
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='v'&&clip){e.preventDefault();$('paste').click();return}
+  if(sel<0)return;
+  if((e.ctrlKey||e.metaKey)&&'xc'.includes(e.key.toLowerCase())&&e.key.length===1){e.preventDefault();$(e.key.toLowerCase()==='x'?'selCut':'selCopy').click();return}
+  const k={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
+  if(k&&!e.target.closest('#layers')){e.preventDefault();nudge(...k);return}
+  if(e.key==='Escape'){if(splitMode)endSplit();else select(-1)}
+  if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();$('selDel').click()}});
+/* preview: pan, zoom, tap to select */
+const zoom=(f,x,y)=>{if(x==null){x=cv.clientWidth/2;y=cv.clientHeight/2}view.fit=false;view.ox=x-(x-view.ox)*f;view.oy=y-(y-view.oy)*f;view.s*=f;draw()};
+$('zin').onclick=()=>zoom(1.3);$('zout').onclick=()=>zoom(1/1.3);$('zfit').onclick=()=>{view.fit=true;draw()};
+cv.addEventListener('wheel',e=>{e.preventDefault();const r=cv.getBoundingClientRect();zoom(e.deltaY<0?1.15:1/1.15,e.clientX-r.left,e.clientY-r.top)},{passive:false});
+function segD(x,y,ax,ay,bx,by){const dx=bx-ax,dy=by-ay,L=dx*dx+dy*dy;let u=L?((x-ax)*dx+(y-ay)*dy)/L:0;u=Math.max(0,Math.min(1,u));return Math.hypot(x-ax-u*dx,y-ay-u*dy)}
+function hitTest(mx,my){const s=view.s,x=(mx-view.ox)/s,y=(my-view.oy)/s,t=Math.max(5,12/s);
+  for(let i=design.parts.length-1;i>=0;i--){const pt=design.parts[i];if(pt.hidden)continue;const q=bbox({blocks:[pt]});
+    if(x<q.x0-t||x>q.x1+t||y<q.y0-t||y>q.y1+t)continue;let px=null,py=null;
+    for(const p of pt.pts){if(p.c===TRIM)continue;if(p.c===ST&&px!==null&&segD(x,y,px,py,p.x,p.y)<t)return i;px=p.x;py=p.y}}
+  return-1}
+let splitMode=false,lasso=null;
+function endSplit(){splitMode=false;lasso=null;$('modebar').hidden=true;fig.classList.remove('lasso');draw()}
+$('splitArea').onclick=()=>{if(mode!=='hoop')setMode('hoop');if(cur().hidden){toast('Show the part first');return}splitMode=true;lasso=null;$('modebar').hidden=false;fig.classList.add('lasso');toast('Draw a loop around the shape')};
+$('modeCancel').onclick=endSplit;
+function finishLasso(){const poly=lasso.map(q=>[(q[0]-view.ox)/view.s,(q[1]-view.oy)/view.s]);endSplit();
+  if(poly.length<3)return;const p=cur(),[A,B]=splitRegion(p.pts,q=>inPoly(q.x,q.y,poly)),has=a=>a.some(q=>q.c===ST);
+  if(!has(B)){toast('No stitches of this part inside the loop');return}
+  if(!has(A)){toast('The whole part is inside the loop, so there is nothing to split');return}
+  const n=B.filter(q=>q.c===ST).length;
+  op(()=>{p.pts=A;const np={color:p.color,hidden:false,pts:B};design.parts.splice(sel+1,0,np);return np},`Split off ${fmtN(n)} stitches into a new part`)}
+$('breakApart').onclick=()=>{const p=cur(),pieces=splitPts(p.pts,true).map(norm).filter(a=>a.some(q=>q.c===ST));
+  if(pieces.length<2){toast('No jumps inside this part. Use Split off area and draw around the shape.');return}
+  op(()=>{const np=pieces.map(pts=>({color:p.color,hidden:p.hidden,pts}));design.parts.splice(sel,1,...np);return np[0]},`Broke into ${pieces.length} parts`)};
+const ptrs=new Map();let pinch=0,tap=null;
+cv.addEventListener('pointerdown',e=>{if(splitMode){cv.setPointerCapture(e.pointerId);const r=cv.getBoundingClientRect();lasso=[[e.clientX-r.left,e.clientY-r.top]];return}cv.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});tap=ptrs.size===1?{x:e.clientX,y:e.clientY}:null});
+cv.addEventListener('pointermove',e=>{if(splitMode){if(lasso){const r=cv.getBoundingClientRect();lasso.push([e.clientX-r.left,e.clientY-r.top]);draw()}return}const p=ptrs.get(e.pointerId);if(!p)return;
+  if(tap&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)>6)tap=null;
+  if(ptrs.size===1){view.fit=false;view.ox+=e.clientX-p.x;view.oy+=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;draw();return}
+  p.x=e.clientX;p.y=e.clientY;const[a,b]=[...ptrs.values()],d=Math.hypot(a.x-b.x,a.y-b.y),r=cv.getBoundingClientRect();
+  if(pinch)zoom(d/pinch,(a.x+b.x)/2-r.left,(a.y+b.y)/2-r.top);pinch=d});
+const up=e=>{if(splitMode){if(lasso&&e.type==='pointerup')finishLasso();else lasso=null;return}const wasTap=tap&&ptrs.size===1&&e.type==='pointerup';ptrs.delete(e.pointerId);pinch=0;
+  if(wasTap&&mode==='garment'){const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,c=gCells.find(c=>gLay==='all'&&x>=c.x&&x<c.x+c.w&&y>=c.y&&y<c.y+c.h);if(c)setLayout(c.key);tap=null;return}
+  if(wasTap){const r=cv.getBoundingClientRect(),i=hitTest(e.clientX-r.left,e.clientY-r.top);if(i!==sel)select(i)}tap=null};
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+async function load(file){try{const buf=await file.arrayBuffer(),[fmt,d]=parse(buf,file.name);
+    if(!d.blocks.length)throw new Error('No stitches found');
+    design=fromBlocks(d);sel=-1;fileName=file.name.replace(/\.[^.]+$/,'');fileFmt=fmt;undo=[];redo=[];view.fit=true;refresh();toast(`Opened ${file.name}: ${design.parts.length} parts`)}
+  catch(err){toast(`Couldn't open that file: ${err.message}`)}}
+$('file').onchange=e=>{const f=e.target.files[0];if(f)load(f);e.target.value=''};
+fig.addEventListener('dragover',e=>{e.preventDefault();fig.classList.add('drag')});
+fig.addEventListener('dragleave',()=>fig.classList.remove('drag'));
+fig.addEventListener('drop',e=>{e.preventDefault();fig.classList.remove('drag');const f=e.dataTransfer.files[0];if(f)load(f)});
+let dl=null;const inClaude=!!(window.claude&&window.claude.use);
+if(inClaude){(async()=>{try{dl=await window.claude.use('downloads')}catch(e){dl=null}
+  if(!dl){$('save').disabled=$('png').disabled=true;$('savehint').textContent='Saving isn’t available in this view. Open the page in a browser to save files.'}})()}
+else{$('savehint').textContent='Saves straight to your downloads (on iPhone, the Files app). Long stitches are split automatically to fit the format’s limits.';$('se1').textContent='Save as PES. It goes to your downloads (on iPhone, the Files app).'}
+async function offer(name,bytes,raw){
+  if(!inClaude){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([raw||bytes]));a.download=raw?raw.name:name;a.click();return}
+  if(!dl){toast('Saving isn’t available here');return}
+  try{await dl.save({filename:name,data:bytes});toast('Saved')}
+  catch(err){const c=err&&err.code;toast(c==='declined'?'Save cancelled':c==='rate_limited'?'One moment, then try again':c==='host_unavailable'?'Open this page in a browser to save files':'Couldn’t save the file')}}
+$('save').onclick=()=>{const f=$('fmt').value,base=((fileName||'design').replace(/[^A-Za-z0-9 _-]/g,'').trim()||'design')+'-edited',inner=`${base}.${f}`;
+  const b=bbox(P()),small=b.x1-b.x0<=1000&&b.y1-b.y0<=1000,d=M();
+  if(se()&&!small)toast('Heads up: this design is bigger than the SE700 can sew');
+  const data=f==='pes'?writePES(d,base,small?0:1).bytes:f==='dst'?writeDST(d,base):writeEXP(d);
+  if(inClaude)offer(`${base}.zip`,zip(inner,data));else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data]));a.download=inner;a.click()}};
+$('png').onclick=()=>cv.toBlob(b=>b&&offer(`${(fileName||'design')}-preview.png`,b),'image/png');
+new ResizeObserver(draw).observe(fig);
+applyMachine();renderG();refresh();
+}
+</script>
+<script>if('serviceWorker'in navigator&&location.protocol==='https:'){if(/[?&]reset\b/.test(location.search)){navigator.serviceWorker.getRegistrations().then(r=>Promise.all(r.map(x=>x.unregister()))).then(()=>caches.keys()).then(k=>Promise.all(k.map(x=>caches.delete(x)))).then(()=>location.replace(location.pathname))}else navigator.serviceWorker.register('sw.js')}</script>
+</body></html>
