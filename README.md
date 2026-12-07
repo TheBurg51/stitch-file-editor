@@ -31,7 +31,7 @@ Resizing multiplies every stitch position, which keeps the shape but not the den
 | --- | --- |
 | `index.html` | The whole app in one page: styles, file readers and writers, and the interface. The format code sits between `//CORE-START` and `//CORE-END` so it can be tested on its own. |
 | `sw.js` | Service worker: saves the page on the device for instant repeat visits and offline use. Network first, so updates show up right away. Bump `V` to make everyone drop their saved files. |
-| `fonts/archivo.woff2` | Archivo (variable weight, Latin), self-hosted. |
+| `fonts/archivo.woff2` | Archivo (variable weight and width, Latin), self-hosted. The title uses the wide cut. |
 | `manifest.webmanifest`, `icons/` | App name and icons for Add to Home Screen. |
 | `preview.png` | The image shown when the link is shared in a chat. |
 | `tools/check.cjs` | Syntax-checks every script block: `node tools/check.cjs`. Run it after any edit. |

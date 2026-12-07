@@ -21,7 +21,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
 <style>
-@font-face{font-family:Archivo;src:url(fonts/archivo.woff2) format("woff2");font-weight:100 900;font-style:normal;font-display:swap}
+@font-face{font-family:Archivo;src:url(fonts/archivo.woff2) format("woff2");font-weight:100 900;font-stretch:62% 125%;font-style:normal;font-display:swap}
 /* VOICE: practical workshop tool, calm and exact
    IDEA: a hooped piece of white cotton on an indigo workbench
    PICTURE: the live stitch preview inside a wooden hoop, on woven cloth
@@ -140,11 +140,55 @@ html{overscroll-behavior:none;touch-action:manipulation;touch-action:pan-x pan-y
 @media print{@page{size:letter portrait;margin:10mm}html,body{background:#fff!important}body>*:not(#tpl){display:none!important}#tpl{display:block!important;color:#141a30}.tplhead{font:11pt/1.35 Archivo,Arial,sans-serif;margin:0 0 4mm}}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:15px;opacity:0;transition:.25s;pointer-events:none;max-width:calc(100vw - 32px);z-index:5}
 #toast.on{opacity:1;transform:translateX(-50%)}
+/* ---- fun layer: denim, thread and stitches ---- */
+:root{--t1:#f2b705;--t2:#e63946;--t3:#2a9d8f;--t4:#7b8cff;--stitch:light-dark(rgba(47,67,160,.30),rgba(159,176,255,.30));--lift:light-dark(#cfd5e8,#0a0f22)}
+body{background:radial-gradient(circle at 1px 1px,light-dark(rgba(34,48,92,.08),rgba(255,255,255,.045)) 1px,transparent 1.6px) 0 0/14px 14px,var(--bg)}
+header{position:relative;padding-bottom:22px;background:repeating-linear-gradient(135deg,rgba(255,255,255,.04) 0 2px,transparent 2px 6px),linear-gradient(160deg,#2a3a70,#1d2a54 62%,#16214a)}
+header::after{content:"";position:absolute;left:max(4vw,16px);right:max(4vw,16px);bottom:9px;height:3px;border-radius:2px;background:repeating-linear-gradient(90deg,var(--t1) 0 11px,transparent 11px 17px);filter:drop-shadow(0 1px 0 rgba(0,0,0,.35));animation:sew 1.4s cubic-bezier(.3,.7,.3,1) both}
+@keyframes sew{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{width:46px;height:46px;flex:none;filter:drop-shadow(0 3px 4px rgba(0,0,0,.35));transition:transform .5s cubic-bezier(.3,1.6,.5,1)}
+.brand:hover .logo{transform:rotate(-14deg)}
+h1{font-stretch:125%;font-weight:800;letter-spacing:-.01em}
+@media(max-width:600px){.logo{width:38px;height:38px}h1{font-stretch:112%}}
+button,.btn{box-shadow:0 2px 0 var(--lift);transition:transform .12s,box-shadow .12s,background-color .15s,border-color .15s}
+button:not(:disabled):hover,.btn:hover{transform:translateY(-1px);box-shadow:0 3px 0 var(--lift)}
+button:not(:disabled):active,.btn:active{transform:translateY(2px);box-shadow:0 0 0 var(--lift)}
+.tabs button,.seg button,.fabric .sw,.blocks .acts button{box-shadow:none}
+.tabs button:hover,.seg button:hover{transform:none}
+.pri,header .pri{background:linear-gradient(180deg,#d42f40,#bf2334);border-color:#a81e2e;box-shadow:0 3px 0 #8e1825;outline:1.5px dashed rgba(255,255,255,.6);outline-offset:-5px}
+.pri:not(:disabled):hover{box-shadow:0 4px 0 #8e1825}
+.pri:not(:disabled):active{box-shadow:0 0 0 #8e1825}
+header .btn:not(.pri){box-shadow:none;background:rgba(255,255,255,.06)}
+.seg button[aria-pressed=true],.seg2 button[aria-pressed=true]{outline:1.5px dashed rgba(255,255,255,.55);outline-offset:-4px;box-shadow:0 2px 0 light-dark(#1e2c70,#2b3a8f)}
+.pri:focus-visible,.seg button:focus-visible,.seg2 button:focus-visible{outline:3px solid var(--selc);outline-offset:2px}
+.stage,.panel{border-radius:16px;box-shadow:0 1px 0 rgba(255,255,255,.4) inset,0 14px 30px -20px rgba(20,30,80,.45)}
+.panel{position:relative}
+.panel::after{content:"";position:absolute;inset:5px;border:1.5px dashed var(--stitch);border-radius:12px;pointer-events:none}
+.tabs{background:transparent;padding:6px 6px 0}
+.tabs button{--dot:var(--t1);border-radius:10px 10px 0 0;gap:7px}
+#t-layers{--dot:var(--t2)}#t-adjust{--dot:var(--t3)}#t-save{--dot:var(--t4)}
+.tabs button::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--dot);box-shadow:inset 0 -2px 0 rgba(0,0,0,.22),0 0 0 2px var(--card);flex:none;transition:transform .2s}
+.tabs button[aria-selected=true]{border-bottom-color:transparent;background:var(--card) repeating-linear-gradient(90deg,var(--dot) 0 9px,transparent 9px 14px) left calc(100% - 1px)/100% 3px no-repeat}
+.tabs button[aria-selected=true]::before{transform:scale(1.25)}
+.pane h2{display:flex;align-items:center;gap:8px}
+.pane h2::before{content:"";width:18px;height:3px;border-radius:2px;flex:none;background:repeating-linear-gradient(90deg,var(--t2) 0 6px,transparent 6px 9px)}
+.fabric .sw{transition:transform .18s cubic-bezier(.3,1.6,.5,1)}
+.fabric .sw:hover{transform:scale(1.1)}
+.fabric .sw[aria-checked=true]{transform:scale(1.08)}
+.blocks li{transition:transform .15s,background-color .15s}
+.layers li:hover{transform:translateX(2px)}
+.selbar{background:var(--selt) radial-gradient(circle at 1px 1px,rgba(47,67,160,.10) 1px,transparent 1.6px) 0 0/10px 10px}
+#toast{outline:1.5px dashed var(--t1);outline-offset:-5px;padding:12px 18px;border-radius:12px;box-shadow:0 10px 30px -10px rgba(0,0,0,.5)}
+.foot::before{content:"";display:block;width:120px;height:3px;margin:0 auto 10px;border-radius:2px;background:repeating-linear-gradient(90deg,var(--t2) 0 9px,transparent 9px 14px);opacity:.7}
+@media(prefers-reduced-motion:reduce){header::after{animation:none}.logo,.fabric .sw,.blocks li,button,.btn{transition:none}}
+@media print{header::after{display:none}}
+
 @media(prefers-reduced-motion:reduce){#toast{transition:none}}
 input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
 </style></head><body>
 <header>
-  <div><h1>Stitch file editor</h1><p class="sub">Editing <span id="fname"></span></p></div>
+  <div class="brand"><svg class="logo" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="25" r="19" fill="#c08a52"/><circle cx="24" cy="25" r="15.5" fill="#f7f5f0"/><circle cx="24" cy="25" r="19" fill="none" stroke="#e8c597" stroke-width="1.2"/><rect x="21" y="3" width="6" height="5" rx="1.5" fill="#9c6b3a"/><circle cx="24" cy="25.5" r="10" fill="none" stroke="#e63946" stroke-width="2.6" stroke-dasharray="2.2 1.6"/><path d="M24 18.6l1.9 4.4 4.7.3-3.6 3.1 1.2 4.6-4.2-2.6-4.2 2.6 1.2-4.6-3.6-3.1 4.7-.3z" fill="#f2b705" stroke="#1d3557" stroke-width=".9" stroke-linejoin="round"/></svg><div><h1>Stitch file editor</h1><p class="sub">Editing <span id="fname"></span></p></div></div>
   <div class="acts"><label class="btn" for="file">Open<input id="file" type="file" accept=".dst,.exp,.jef,.pes,.pec"></label><button class="pri" id="hsave">Save PES</button></div>
 </header>
 <main class="app">
@@ -229,7 +273,7 @@ input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
     </div>
   </aside>
 </main>
-<footer class="foot">Stitch File Editor v1.12 · Your files never leave your device: everything runs in the browser. · <a href="https://github.com/TheBurg51/stitch-file-editor">Source on GitHub</a></footer>
+<footer class="foot">Stitch File Editor v1.13 · Your files never leave your device: everything runs in the browser. · <a href="https://github.com/TheBurg51/stitch-file-editor">Source on GitHub</a></footer>
 <div id="ptr" role="status" aria-label="Pull to refresh" hidden><svg viewBox="0 0 24 24"><path d="M12 5v14"/><path d="m6 13 6 6 6-6"/></svg></div>
 <div id="tpl" class="tpl"></div>
 <div id="toast" role="status"></div>

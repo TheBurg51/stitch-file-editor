@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.13 · 2026-12-07
+- More playful styling, same layout: denim-textured header with a gold running stitch that sews itself in on load, a little hoop logo, an extra-wide title (Archivo's width axis; the self-hosted font now includes it).
+- Buttons press down with a small bounce; Save and the selected mode wear a stitched dashed edge like a sewn-on patch.
+- Tabs each get a thread-color dot and a stitched underline when active; section headings get a short stitch mark; the tools panel has a stitched inner border.
+- Dotted canvas page background, springy fabric swatches, stitched-edge toasts. Motion is off for people who prefer reduced motion.
+
 ## v1.12 · 2026-12-07
 - Hooping measurements on the garment view (on by default): shirt center line, collar seam, the distance from the collar seam down to the design's center mark (and across from the center line for left chest), and the SE700's 4 × 4 in sewing area. The view zooms to the chest while they're on.
 - "How to hoop it on the shirt": step-by-step marking and hooping with the numbers for the current layout, in inches and cm.
