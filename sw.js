@@ -2,7 +2,7 @@
 // instant and it opens offline. Network first, so visitors always get the newest version when online; the saved
 // copy is only used when the network is down. Open the site with ?reset to wipe what this saves.
 // Bump V if everyone needs to drop their saved files.
-const V = 'stitch-v3';
+const V = 'stitch-v4';
 const SHELL = ['./', 'manifest.webmanifest', 'fonts/archivo.woff2', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => {

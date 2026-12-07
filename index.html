@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Stitch File Editor</title>
 <meta name="description" content="Open DST, EXP, JEF and PES embroidery files in your browser, edit layers, fit them to a Brother SE700 hoop, preview them on a shirt or hoodie, and save a ready-to-sew PES.">
 <meta name="color-scheme" content="light dark">
@@ -120,7 +120,7 @@ input[type=range]{flex:1;width:auto;accent-color:var(--sel);min-height:44px}
 .seg2{gap:6px}
 .save-big{width:100%;min-height:52px;font-size:17px}
 .foot{text-align:center;font-size:13px;color:var(--mut);padding:0 16px 32px}.foot a{color:inherit;display:inline-block;padding:12px 4px}
-html{overscroll-behavior-y:contain}
+html{overscroll-behavior:none;touch-action:manipulation;touch-action:pan-x pan-y;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 #ptr{position:fixed;top:0;left:50%;z-index:6;width:44px;height:44px;border-radius:50%;background:var(--card);border:1px solid var(--line);box-shadow:0 4px 14px rgba(10,15,40,.25);display:grid;place-items:center;transform:translate(-50%,-56px);color:var(--mut);pointer-events:none}
 #ptr svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 #ptr.ready{color:var(--selc);border-color:var(--sel)}
@@ -217,7 +217,7 @@ input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
     </div>
   </aside>
 </main>
-<footer class="foot">Stitch File Editor v1.9 · Your files never leave your device: everything runs in the browser. · <a href="https://github.com/TheBurg51/stitch-file-editor">Source on GitHub</a></footer>
+<footer class="foot">Stitch File Editor v1.10 · Your files never leave your device: everything runs in the browser. · <a href="https://github.com/TheBurg51/stitch-file-editor">Source on GitHub</a></footer>
 <div id="ptr" role="status" aria-label="Pull to refresh" hidden><svg viewBox="0 0 24 24"><path d="M12 5v14"/><path d="m6 13 6 6 6-6"/></svg></div>
 <div id="toast" role="status"></div>
 <script>
@@ -837,6 +837,11 @@ $('newSample').onclick=()=>{const b=$('newSample');
   if(dirty&&!b.dataset.ok){b.dataset.ok=1;b.textContent='Tap again to discard your changes';b.classList.add('danger');setTimeout(()=>{delete b.dataset.ok;b.textContent='Start over with the sample';b.classList.remove('danger')},4000);return}
   delete b.dataset.ok;b.textContent='Start over with the sample';b.classList.remove('danger');
   design=sampleDesign();fileName='sample-badge';fileFmt='Sample design';undo=[];redo=[];dirty=false;sel=-1;xT='design';views.hoop.fit=views.garment.fit=true;refresh();toast('Loaded the sample design')};
+/* page zoom is locked: pinch, double-tap and ctrl+wheel zoom only work inside the preview (.fig), which zooms the design itself */
+{const inFig=t=>t&&t.closest&&t.closest('.fig');
+ for(const t of['gesturestart','gesturechange','gestureend'])document.addEventListener(t,e=>{e.preventDefault()},{passive:false});
+ document.addEventListener('touchmove',e=>{if(e.touches.length>1&&!inFig(e.target))e.preventDefault()},{passive:false});
+ addEventListener('wheel',e=>{if(e.ctrlKey&&!inFig(e.target))e.preventDefault()},{passive:false})}
 /* pull down to refresh: the home-screen app has no browser reload, so the page provides one.
    Saves the current design first, then reloads (the service worker fetches the newest version when online). */
 {const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true||/[?&]ptr\b/.test(location.search);

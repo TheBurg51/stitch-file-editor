@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.10 · 2026-12-07
+- The page itself no longer zooms: pinch, double-tap and Ctrl+scroll zoom only work inside the preview, where they zoom the design. Pull-to-refresh and quick repeated taps are unaffected.
+
 ## v1.9 · 2026-12-07
 - Pull down to refresh in the home-screen app: pull from the top of the page (not on the preview, which pans), the arrow flips when you've pulled far enough, let go to reload. The current design is saved first, so nothing is lost. Regular browser tabs keep their own pull-to-refresh.
 
