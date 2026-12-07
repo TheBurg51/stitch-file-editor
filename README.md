@@ -39,6 +39,7 @@ Resizing multiplies every stitch position, which keeps the shape but not the den
 
 ## Handy links
 
+- Pull down from the top of the page in the home-screen app to refresh (your design is saved first). Add `?ptr` to try it in a regular browser tab.
 - `?reset`: removes the saved offline copy on that device and reloads, if the page ever seems stuck.
 
 ## Before you sew

@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.9 · 2026-12-07
+- Pull down to refresh in the home-screen app: pull from the top of the page (not on the preview, which pans), the arrow flips when you've pulled far enough, let go to reload. The current design is saved first, so nothing is lost. Regular browser tabs keep their own pull-to-refresh.
+
 ## v1.8 · 2026-12-07
 Fixes from a full UI/UX review (desktop, tablet, phone; light and dark; axe accessibility scan now passes with no violations).
 - Save is in the header (labeled with the current format), next to Open. The header shows which file you're editing.

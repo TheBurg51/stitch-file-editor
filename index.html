@@ -120,6 +120,14 @@ input[type=range]{flex:1;width:auto;accent-color:var(--sel);min-height:44px}
 .seg2{gap:6px}
 .save-big{width:100%;min-height:52px;font-size:17px}
 .foot{text-align:center;font-size:13px;color:var(--mut);padding:0 16px 32px}.foot a{color:inherit;display:inline-block;padding:12px 4px}
+html{overscroll-behavior-y:contain}
+#ptr{position:fixed;top:0;left:50%;z-index:6;width:44px;height:44px;border-radius:50%;background:var(--card);border:1px solid var(--line);box-shadow:0 4px 14px rgba(10,15,40,.25);display:grid;place-items:center;transform:translate(-50%,-56px);color:var(--mut);pointer-events:none}
+#ptr svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+#ptr.ready{color:var(--selc);border-color:var(--sel)}
+#ptr.spin svg{animation:ptrspin .8s linear infinite}
+#ptr.spin svg path:first-child{d:path("M12 3a9 9 0 1 0 9 9")}#ptr.spin svg path:last-child{display:none}
+@keyframes ptrspin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){#ptr.spin svg{animation-duration:2.4s}}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:15px;opacity:0;transition:.25s;pointer-events:none;max-width:calc(100vw - 32px);z-index:5}
 #toast.on{opacity:1;transform:translateX(-50%)}
 @media(prefers-reduced-motion:reduce){#toast{transition:none}}
@@ -209,7 +217,8 @@ input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
     </div>
   </aside>
 </main>
-<footer class="foot">Stitch File Editor v1.8 · Your files never leave your device: everything runs in the browser. · <a href="https://github.com/TheBurg51/stitch-file-editor">Source on GitHub</a></footer>
+<footer class="foot">Stitch File Editor v1.9 · Your files never leave your device: everything runs in the browser. · <a href="https://github.com/TheBurg51/stitch-file-editor">Source on GitHub</a></footer>
+<div id="ptr" role="status" aria-label="Pull to refresh" hidden><svg viewBox="0 0 24 24"><path d="M12 5v14"/><path d="m6 13 6 6 6-6"/></svg></div>
 <div id="toast" role="status"></div>
 <script>
 {
@@ -816,18 +825,35 @@ $('selNameIn').addEventListener('keydown',e=>{if(e.key==='Enter')e.target.blur()
 $('hsave').onclick=()=>$('save').click();
 $('fmt').addEventListener('change',updSaveLabel);
 /* unsaved work: warn before leaving, and keep the last design on this device */
-addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}});
+let leaving=false;addEventListener('beforeunload',e=>{if(dirty&&!leaving){e.preventDefault();e.returnValue=''}});
 const DB=(()=>{let pr;return()=>pr||(pr=new Promise((res,rej)=>{const r=indexedDB.open('stitch-editor',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}))})();
 const idb=(m,fn)=>DB().then(db=>new Promise((res,rej)=>{const t=db.transaction('kv',m),r=fn(t.objectStore('kv'));t.oncomplete=()=>res(r&&r.result);t.onerror=()=>rej(t.error)}));
 let saveT=0,restored=false;
-function queueSave(){if(!restored)return;clearTimeout(saveT);saveT=setTimeout(()=>{
-  const data={v:1,fileName,fileFmt,dirty,parts:design.parts.map(p=>({color:p.color,hidden:!!p.hidden,name:p.name,pts:p.pts}))};
-  idb('readwrite',st=>st.put(data,'last')).catch(()=>{})},700)}
+const saveNow=()=>{clearTimeout(saveT);const data={v:1,fileName,fileFmt,dirty,parts:design.parts.map(p=>({color:p.color,hidden:!!p.hidden,name:p.name,pts:p.pts}))};
+  return idb('readwrite',st=>st.put(data,'last')).catch(()=>{})};
+function queueSave(){if(!restored)return;clearTimeout(saveT);saveT=setTimeout(saveNow,700)}
 const sampleDesign=()=>{const d=fromBlocks(sample()),[r,a,b,o]=d.parts;a.pts.push({x:a.pts[a.pts.length-1].x,y:a.pts[a.pts.length-1].y,c:TRIM},...b.pts);return{parts:[r,a,o]}};
 $('newSample').onclick=()=>{const b=$('newSample');
   if(dirty&&!b.dataset.ok){b.dataset.ok=1;b.textContent='Tap again to discard your changes';b.classList.add('danger');setTimeout(()=>{delete b.dataset.ok;b.textContent='Start over with the sample';b.classList.remove('danger')},4000);return}
   delete b.dataset.ok;b.textContent='Start over with the sample';b.classList.remove('danger');
   design=sampleDesign();fileName='sample-badge';fileFmt='Sample design';undo=[];redo=[];dirty=false;sel=-1;xT='design';views.hoop.fit=views.garment.fit=true;refresh();toast('Loaded the sample design')};
+/* pull down to refresh: the home-screen app has no browser reload, so the page provides one.
+   Saves the current design first, then reloads (the service worker fetches the newest version when online). */
+{const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true||/[?&]ptr\b/.test(location.search);
+ if(standalone){const ind=$('ptr'),TH=70;let y0=null,x0=0,pull=0,busy=false;
+  const show=d=>{ind.hidden=false;ind.style.transform=`translate(-50%,${Math.min(d,100)-56}px)`;ind.querySelector('svg').style.transform=`rotate(${Math.min(d/TH,1)*180}deg)`;ind.classList.toggle('ready',d>=TH)};
+  const reset=()=>{ind.classList.remove('ready');ind.style.transition='transform .2s';ind.style.transform='translate(-50%,-56px)';setTimeout(()=>{ind.style.transition='';if(!busy)ind.hidden=true},200)};
+  addEventListener('touchstart',e=>{if(busy||scrollY>2||e.touches.length!==1)return;const t=e.target;
+    if(t.closest('.fig,input,select,textarea,.fabric,.modebar')||(t.closest('.layers')&&$('layers').scrollTop>0))return;
+    y0=e.touches[0].clientY;x0=e.touches[0].clientX;pull=0},{passive:true});
+  addEventListener('touchmove',e=>{if(y0===null)return;const dy=e.touches[0].clientY-y0,dx=e.touches[0].clientX-x0;
+    if(scrollY>2||(pull===0&&Math.abs(dx)>Math.abs(dy))){y0=null;if(pull>0)reset();return}
+    pull=Math.max(0,dy*.55);if(pull>4)show(pull)},{passive:true});
+  const end=()=>{if(y0===null)return;y0=null;
+    if(pull>=TH){busy=true;ind.classList.add('spin');ind.setAttribute('aria-label','Refreshing');show(TH);leaving=true;
+      Promise.race([saveNow(),new Promise(r=>setTimeout(r,800))]).then(()=>location.reload())}
+    else if(pull>0)reset();pull=0};
+  addEventListener('touchend',end);addEventListener('touchcancel',()=>{if(y0!==null){y0=null;if(pull>0)reset();pull=0}})}}
 applyMachine();renderG();refresh();
 idb('readonly',st=>st.get('last')).then(d=>{restored=true;
   if(d&&Array.isArray(d.parts)&&d.parts.length&&d.fileFmt!=='Sample design'||d&&d.dirty){design={parts:d.parts};fileName=d.fileName||'design';fileFmt=d.fileFmt||'';dirty=!!d.dirty;sel=-1;views.hoop.fit=views.garment.fit=true;refresh();toast(`Picked up where you left off: ${fileName}`)}
