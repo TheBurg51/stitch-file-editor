@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.15 · 2026-12-08
+- Size suggestions in the garment view: a suggested size (longest side) for the chosen layout, garment and shirt size, based on common embroidery guides (adult tee left chest 3–4 in, sweatshirts and hoodies about half an inch larger, center chest up to 4 × 4 in), capped at what the SE700's hoop can sew. "Resize to …" applies it, with a warning when that's more than a 20% change. Compare all lists the suggestion for every layout.
+- 2XL added to the garment sizes.
+- Garment view, hooping measurements and the printed template ignore the basting box; resizing redraws it.
+
 ## v1.14 · 2026-12-07
 - Home-screen app: the header now starts below the clock and notch (safe-area padding, translucent status bar), a solid strip sits behind the clock when you scroll, and the toast, footer and pull-to-refresh arrow clear the home bar.
 - Brother thread picker: tapping a color swatch (selected part or a color row) opens Brother's 64 standard threads by name, plus "Any other color".

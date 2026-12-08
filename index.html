@@ -158,6 +158,9 @@ html{overscroll-behavior:none;touch-action:manipulation;touch-action:pan-x pan-y
 .palgrid button[aria-current=true]{border-color:var(--sel);box-shadow:inset 0 0 0 2px var(--sel)}
 .palfoot{display:flex;align-items:center;gap:10px;padding:10px 18px 16px;border-top:1px solid var(--line)}
 .palfoot input{width:44px;height:44px;border:1px solid var(--line);border-radius:10px;padding:2px;background:var(--card)}
+.sizebox{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:8px 12px 10px;padding:10px 12px;border-radius:12px;background:var(--selt);border:1.5px dashed var(--stitch)}
+.sizebox .sztxt{flex:1 1 220px;display:flex;flex-direction:column;gap:2px}
+.sizebox b{font-size:16px}.sizebox .hint{margin:0}
 /* safe areas: keep content clear of the clock, notch and home bar in the home-screen app */
 header{padding-top:calc(14px + env(safe-area-inset-top));padding-left:max(4vw,16px,env(safe-area-inset-left));padding-right:max(4vw,16px,env(safe-area-inset-right))}
 body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top);background:#1d2a54;z-index:20;pointer-events:none}
@@ -233,9 +236,10 @@ input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
     <div class="bar" id="jumprow"><span class="meta">Show</span><label class="chk"><input type="checkbox" id="jumps">Jumps</label><label class="chk"><input type="checkbox" id="dens">Stitch density</label><span class="dkey" id="densKey" hidden><i class="d1"></i>dense <i class="d2"></i>very dense</span></div>
     <div class="bar fabric" id="fabrics"></div>
     <div id="gctl" hidden>
-      <div class="bar"><select id="gType" aria-label="Garment"><option value="tee">T-shirt</option><option value="crew">Crewneck sweatshirt</option><option value="hood">Hoodie</option></select><select id="gSize" aria-label="Size"><option>S</option><option>M</option><option>L</option><option>XL</option></select><label class="chk"><input type="checkbox" id="gJacket">Open jacket</label><select id="gJColor" aria-label="Jacket"><option value="#3e5a7e">Denim jacket</option><option value="#26262a">Black jacket</option><option value="#5a6142">Olive jacket</option><option value="#a8845a">Tan jacket</option></select></div>
+      <div class="bar"><select id="gType" aria-label="Garment"><option value="tee">T-shirt</option><option value="crew">Crewneck sweatshirt</option><option value="hood">Hoodie</option></select><select id="gSize" aria-label="Size"><option>S</option><option>M</option><option>L</option><option>XL</option><option>2XL</option></select><label class="chk"><input type="checkbox" id="gJacket">Open jacket</label><select id="gJColor" aria-label="Jacket"><option value="#3e5a7e">Denim jacket</option><option value="#26262a">Black jacket</option><option value="#5a6142">Olive jacket</option><option value="#a8845a">Tan jacket</option></select></div>
       <div class="bar seg2" id="glay"><span class="meta">Layout</span><button data-l="all">Compare all</button><button data-l="high">High center</button><button data-l="center">Center chest</button><button data-l="mid">Mid chest</button><button data-l="left">Left chest</button></div>
       <div class="bar" id="goffrow" style="flex-wrap:nowrap"><label for="gOff" style="white-space:nowrap">Below collar</label><input type="range" id="gOff" min="20" max="260" step="5"><span class="meta" id="gOffV" style="min-width:6.5em;text-align:right;white-space:nowrap"></span></div>
+      <div class="sizebox" id="gsize"><div class="sztxt"><b id="gsizeT"></b><span class="hint" id="gsizeD"></span></div><button id="gsizeBtn" hidden></button></div>
       <p class="hint" id="ginfo" style="margin:0;padding:0 12px 10px"></p>
       <div class="bar"><label class="chk"><input type="checkbox" id="gMeas" checked>Show hooping measurements</label><button id="tplPrint">Print 1:1 template</button></div>
       <details class="guide" id="guide"><summary>How to hoop it on the shirt</summary><p class="hint" id="guideSum" style="margin:0 0 6px"></p><ol id="guideSteps"></ol><p class="hint">Or print the 1:1 template, lay its blue line on the collar seam and its center line on the shirt’s center fold, and mark through the red +.</p></details>
@@ -306,7 +310,7 @@ input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
     </div>
   </aside>
 </main>
-<footer class="foot">Stitch File Editor v1.14 · Your files never leave your device: everything runs in the browser. · <a href="https://github.com/TheBurg51/stitch-file-editor">Source on GitHub</a></footer>
+<footer class="foot">Stitch File Editor v1.15 · Your files never leave your device: everything runs in the browser. · <a href="https://github.com/TheBurg51/stitch-file-editor">Source on GitHub</a></footer>
 <div id="ptr" role="status" aria-label="Pull to refresh" hidden><svg viewBox="0 0 24 24"><path d="M12 5v14"/><path d="m6 13 6 6 6-6"/></svg></div>
 <dialog id="palDlg" aria-labelledby="palTitle"><div class="palhead"><h2 id="palTitle">Brother thread colors</h2><button id="palClose" class="ic" aria-label="Close">✕</button></div>
   <div class="palgrid" id="palGrid"></div>
@@ -589,14 +593,14 @@ $('fabrics').addEventListener('keydown',e=>{const b=e.target.closest('.sw');if(!
 $('fabrics').addEventListener('input',e=>{if(e.target.id==='fabCustom'){setFabric(e.target.value);$('fabName').textContent='Custom';$('fabrics').querySelectorAll('.sw').forEach(b=>b.setAttribute('aria-checked','false'))}});
 renderFabrics();
 /* garment mockup */
-const GSPEC={tee:{name:'T-shirt',W:{S:457,M:508,L:559,XL:610},L:{S:711,M:737,L:762,XL:787},drop:80,nw:85,sl:110},
-  crew:{name:'Crewneck',W:{S:508,M:559,L:610,XL:660},L:{S:660,M:686,L:711,XL:737},drop:80,nw:90,sl:150},
-  hood:{name:'Hoodie',W:{S:508,M:559,L:610,XL:660},L:{S:660,M:686,L:711,XL:737},drop:95,nw:95,sl:150}};
+const GSPEC={tee:{name:'T-shirt',W:{S:457,M:508,L:559,XL:610,'2XL':660},L:{S:711,M:737,L:762,XL:787,'2XL':813},drop:80,nw:85,sl:110},
+  crew:{name:'Crewneck',W:{S:508,M:559,L:610,XL:660,'2XL':711},L:{S:660,M:686,L:711,XL:737,'2XL':762},drop:80,nw:90,sl:150},
+  hood:{name:'Hoodie',W:{S:508,M:559,L:610,XL:660,'2XL':711},L:{S:660,M:686,L:711,XL:737,'2XL':762},drop:95,nw:95,sl:150}};
 const LAYOUTS={high:{n:'High center',off:45,x:0},center:{n:'Center chest',off:90,x:0},mid:{n:'Mid chest',off:160,x:0},left:{n:'Left chest',off:60,x:100}};
 const JACKETS={'#3e5a7e':'Denim','#26262a':'Black','#5a6142':'Olive','#a8845a':'Tan'};
 let gMeas=true;try{gMeas=localStorage.getItem('sfe-gmeas')!=='0'}catch(e){}
 let mode='hoop',gType='tee',gSize='M',gLay='center',gOff=90,gJacket=false,gJColor='#3e5a7e',gCells=[];
-try{const g=JSON.parse(localStorage.getItem('sfe-garment')||'{}');if(GSPEC[g.t])gType=g.t;if(['S','M','L','XL'].includes(g.s))gSize=g.s;if(LAYOUTS[g.l]||g.l==='all')gLay=g.l;if(g.o>=20&&g.o<=260)gOff=g.o;gJacket=!!g.j;if(JACKETS[g.c])gJColor=g.c}catch(e){}
+try{const g=JSON.parse(localStorage.getItem('sfe-garment')||'{}');if(GSPEC[g.t])gType=g.t;if(['S','M','L','XL','2XL'].includes(g.s))gSize=g.s;if(LAYOUTS[g.l]||g.l==='all')gLay=g.l;if(g.o>=20&&g.o<=260)gOff=g.o;gJacket=!!g.j;if(JACKETS[g.c])gJColor=g.c}catch(e){}
 const saveG=()=>{try{localStorage.setItem('sfe-garment',JSON.stringify({t:gType,s:gSize,l:gLay,o:gOff,j:gJacket,c:gJColor}))}catch(e){}};
 const shade=(h,a)=>{const c=hex2rgb(h).map(v=>a<0?v*(1+a):v+(255-v)*a);return`rgb(${c.map(v=>Math.round(v)).join(',')})`};
 const inch=mmv=>(mmv/25.4).toFixed(1);
@@ -648,9 +652,10 @@ function drawGarmentTop(g,k,col){const px=1/k;
       ctx.setLineDash([3,2.5]);ctx.lineWidth=1*px;ctx.strokeStyle=shade(J,.28);ctx.beginPath();ctx.moveTo(jw-14,26);ctx.lineTo(jw+6,272);ctx.moveTo(jw+56,652);ctx.lineTo(jw+150,650);ctx.moveTo(128,262);ctx.lineTo(178,JL-4);ctx.moveTo(jw-4,JL-40);ctx.lineTo(160,JL-40);ctx.stroke();
       ctx.lineWidth=5;ctx.strokeStyle='#9aa0a8';ctx.beginPath();ctx.moveTo(108,262);ctx.lineTo(158,JL-2);ctx.stroke();ctx.setLineDash([]);
       ctx.restore()}}}
-function placeDesign(g,lay,off){const b=bbox(P()),tx=lay.x*10,ty=(g.drop+off)*10;return{dx:tx-(b.x0+b.x1)/2,dy:ty-b.y0,b}}
+const artBox=()=>bbox({blocks:design.parts.filter(p=>!p.basting)});
+function placeDesign(g,lay,off){const b=artBox(),tx=lay.x*10,ty=(g.drop+off)*10;return{dx:tx-(b.x0+b.x1)/2,dy:ty-b.y0,b}}
 function drawDesignAt(gx,gy,k,dx,dy){const su=k/10,lw=Math.max(.5,4*su);let budget=+$('sim').value;
-  for(const pt of design.parts){if(pt.hidden||budget<=0)continue;const n=Math.min(budget,pt.pts.length);budget-=pt.pts.length;
+  for(const pt of design.parts){if(pt.hidden||budget<=0)continue;const n=Math.min(budget,pt.pts.length);budget-=pt.pts.length;if(pt.basting)continue;
     const[path]=partPath(pt.pts,n,gx+dx*su,gy+dy*su,su);strokeThread(ctx,path,pt.color,lw)}}
 function drawOne(gx,gy,k,lay,off){const g=gGeom(),col=fabric;
   ctx.save();ctx.translate(gx,gy);ctx.scale(k,k);drawGarmentBase(g,k,col);ctx.restore();
@@ -667,15 +672,39 @@ function drawMockup(W,H){const bg=ctx.createLinearGradient(0,0,0,H);bg.addColorS
       const gx=cx+cw/2-(b[0]+b[2])/2*k,gy=cy+6+(ch-lab-10)/2-(b[1]+b[3])/2*k;
       ctx.save();ctx.beginPath();ctx.roundRect(cx+6,cy+6,cw-12,ch-lab-10,10);ctx.clip();ctx.fillStyle='rgba(255,255,255,.35)';ctx.fillRect(cx,cy,cw,ch);
       drawOne(gx,gy,k,LAYOUTS[key],LAYOUTS[key].off);ctx.restore();
-      ctx.fillStyle='#1a2036';ctx.font='600 14px Archivo, system-ui, sans-serif';ctx.textAlign='center';ctx.fillText(LAYOUTS[key].n,cx+cw/2,cy+ch-10);
+      ctx.fillStyle='#1a2036';ctx.font='600 14px Archivo, system-ui, sans-serif';ctx.textAlign='center';ctx.fillText(`${LAYOUTS[key].n} · ${inch2(suggest(key).use)}`,cx+cw/2,cy+ch-10);
       gCells.push({x:cx,y:cy,w:cw,h:ch,key})});
     ctx.textAlign='start';return}
   if(view.fit)gFitView();
   drawOne(view.ox,view.oy,view.s*10,LAYOUTS[gLay],gOff);if(gMeas)drawGuide(view.ox,view.oy,view.s*10,LAYOUTS[gLay],gOff)}
-function gInfo(){const el=$('ginfo');if(mode!=='garment'){el.textContent='';return}renderGuide();
-  const g=gGeom(),b=bbox(P()),wmm=(b.x1-b.x0)/10,hmm=(b.y1-b.y0)/10,sz=`${gSize} ${GSPEC[gType].name.toLowerCase()} (${inch(g.W[gSize])} in across the chest)`;
-  if(gLay==='all'){el.textContent=`Comparing layouts on a ${sz}. Tap one to pick it.`;return}
-  const lay=LAYOUTS[gLay],top=g.drop+gOff,y0=top,y1=top+hmm,x0=lay.x-wmm/2,x1=lay.x+wmm/2,notes=[`Design ${inch(wmm)} × ${inch(hmm)} in, top edge ${inch(gOff)} in below the collar, on a ${sz}.`];
+/* size suggestions: typical embroidery widths by placement, garment and size (inches, largest side),
+   from common left-chest/center-chest guides; sweatshirts and hoodies run about half an inch larger. */
+const SUGG={left:{tee:{S:3,M:3.25,L:3.5,XL:4,'2XL':4.25},sw:{S:3.5,M:3.75,L:4,XL:4.25,'2XL':4.5}},
+  high:{tee:{S:3,M:3.25,L:3.5,XL:3.75,'2XL':4},sw:{S:3.25,M:3.5,L:3.75,XL:4,'2XL':4.25}},
+  center:{tee:{S:3.5,M:3.75,L:4,XL:4.25,'2XL':4.5},sw:{S:3.75,M:4,L:4.25,XL:4.5,'2XL':5}}};
+SUGG.mid=SUGG.center;
+function suggest(lay){const ideal=SUGG[lay][gType==='tee'?'tee':'sw'][gSize],hp=hoop(),cap=Math.floor((Math.min(hp.w,hp.h)-10)/254*20)/20;
+  return{ideal,use:Math.min(ideal,cap),capped:ideal>cap,cap}}
+const aSize=()=>(gSize==='2XL'?'a ':'an ')+gSize;
+const inch2=v=>`${+v.toFixed(2)} in`;
+function renderSize(){const box=$('gsize');if(mode!=='garment'){box.hidden=true;return}box.hidden=false;
+  const b=artBox(),cur=Math.max(b.x1-b.x0,b.y1-b.y0)/254,btn=$('gsizeBtn');
+  if(gLay==='all'){$('gsizeT').textContent=`Suggested sizes on ${aSize()} ${GSPEC[gType].name.toLowerCase()}`;
+    const ks=Object.keys(LAYOUTS),allCap=ks.every(k=>suggest(k).capped);$('gsizeD').textContent=ks.map(k=>`${LAYOUTS[k].n} ${inch2(suggest(k).use)}`).join(' · ')+`. Yours is ${inch2(cur)} across.`+(allCap?` They’re all ${inch2(suggest('center').cap)} because ${se()?'the SE700’s 4 × 4 in hoop':'the hoop'} is the limit at this size.`:'');btn.hidden=true;return}
+  const sg=suggest(gLay),r=sg.use/cur,pct=Math.round(r*100);
+  $('gsizeT').textContent=`Suggested: about ${inch2(sg.use)} (${Math.round(sg.use*25.4)} mm) across`;
+  let d=`For ${LAYOUTS[gLay].n.toLowerCase()} on ${aSize()} ${GSPEC[gType].name.toLowerCase()}, measured on the longest side. Yours is ${inch2(cur)}.`;
+  if(sg.capped)d+=` ${inch2(sg.ideal)} is typical, but ${se()?'the SE700':'this hoop'} tops out at ${inch2(sg.cap)}.`;
+  if(Math.abs(r-1)<.05){d+=' That’s already about right.';btn.hidden=true}
+  else{btn.hidden=false;btn.textContent=`Resize to ${inch2(sg.use)} (${pct}%)`;if(Math.abs(r-1)>.2)d+=` That’s a ${pct>100?'big step up':'big step down'} (${pct}%): stitch spacing changes with it, so ${pct>100?'coverage gets thinner':'stitches bunch up'}. Test-sew it, or use a design made closer to this size.`}
+  $('gsizeD').textContent=d}
+$('gsizeBtn').onclick=()=>{const sg=suggest(gLay),b=artBox(),cur=Math.max(b.x1-b.x0,b.y1-b.y0)/254,r=sg.use/cur,had=design.parts.some(p=>p.basting);
+  op(()=>{if(had)design.parts=design.parts.filter(p=>!p.basting);xformPts(P(),(x,y)=>[x*r,y*r]);if(had){const bp=makeBasting();if(bp){delete bp.gap;design.parts.unshift(bp)}}},
+    `Resized to ${inch2(sg.use)} across (${Math.round(r*100)}%)${had?'. Basting box redrawn.':''}`)};
+function gInfo(){renderSize();const el=$('ginfo');if(mode!=='garment'){el.textContent='';return}renderGuide();
+  const g=gGeom(),b=artBox(),wmm=(b.x1-b.x0)/10,hmm=(b.y1-b.y0)/10,sz=`${aSize()} ${GSPEC[gType].name.toLowerCase()} (${inch(g.W[gSize])} in across the chest)`;
+  if(gLay==='all'){el.textContent=`Comparing layouts on ${sz}. Tap one to pick it.`;return}
+  const lay=LAYOUTS[gLay],top=g.drop+gOff,y0=top,y1=top+hmm,x0=lay.x-wmm/2,x1=lay.x+wmm/2,notes=[`Design ${inch(wmm)} × ${inch(hmm)} in, top edge ${inch(gOff)} in below the collar, on ${sz}.`];
   if(gJacket){const edge=Math.min(jacketEdge(g,y0),jacketEdge(g,y1)),hid=Math.max(Math.abs(x0),Math.abs(x1))>edge;
     notes.push(hid?`Partly hidden by the open jacket: it shows about ${inch(2*Math.min(jacketEdge(g,y0),jacketEdge(g,y1)))} in of shirt at that height.`:'Fully visible with the jacket open.')}
   const hit=(a,b)=>x0<b&&x1>a;if(gType==='hood'&&(hit(26,46)||hit(-46,-26))&&y0<g.drop+285&&y1>g.drop)notes.push(lay.x?'The left drawstring hangs over part of this.':'The drawstrings hang over the edges of this. A design under about 2 in wide sits between them, or try Left chest.');
@@ -687,7 +716,7 @@ function renderG(){$('gctl').hidden=mode!=='garment';$('mHoop').setAttribute('ar
   $('simbar').hidden=$('jumprow').hidden=mode==='garment';renderSel();
   $('gMeas').checked=gMeas;$('gMeas').disabled=gLay==='all';
   $('goffrow').hidden=gLay==='all';$('gOff').value=gOff;$('gOffV').textContent=`${inch(gOff)} in · ${gOff} mm`;gInfo()}
-function setMode(m){if(splitMode)endSplit();meas=null;stopPlay();mode=m;view=views[m];renderG();draw()}
+function setMode(m){$('drophint').hidden=m==='garment';if(splitMode)endSplit();meas=null;stopPlay();mode=m;view=views[m];renderG();draw()}
 function setLayout(l){gLay=l;if(LAYOUTS[l])gOff=LAYOUTS[l].off;views.garment.fit=true;saveG();renderG();draw()}
 $('mHoop').onclick=()=>setMode('hoop');$('mGar').onclick=()=>setMode('garment');
 $('glay').addEventListener('click',e=>{const b=e.target.closest('button[data-l]');if(b)setLayout(b.dataset.l)});
@@ -941,10 +970,10 @@ function setMeasure(on){measureMode=on;if(!on)meas=null;$('measure').setAttribut
   else{$('modebar').hidden=true;$('modeCancel').textContent='Cancel'}draw()}
 $('measure').onclick=()=>{if(mode==='garment'&&gLay==='all')setLayout('center');setMeasure(!measureMode)};
 /* hooping numbers for the current garment layout, in mm */
-function hoopNums(){const g=gGeom(),b=bbox(P()),w=MM(b.x1-b.x0),h=MM(b.y1-b.y0),lay=LAYOUTS[gLay]||LAYOUTS.center,off=gLay==='all'?lay.off:gOff;
+function hoopNums(){const g=gGeom(),b=artBox(),w=MM(b.x1-b.x0),h=MM(b.y1-b.y0),lay=LAYOUTS[gLay]||LAYOUTS.center,off=gLay==='all'?lay.off:gOff;
   return{g,w,h,lay,off,down:off+h/2,side:lay.x}}
 const inCm=mm=>`${(mm/25.4).toFixed(1)} in (${(mm/10).toFixed(1)} cm)`;
-function drawGuide(gx,gy,k,lay,off){const g=gGeom(),b=bbox(P()),w=MM(b.x1-b.x0),h=MM(b.y1-b.y0),X=x=>gx+x*k,Y=y=>gy+y*k;
+function drawGuide(gx,gy,k,lay,off){const g=gGeom(),b=artBox(),w=MM(b.x1-b.x0),h=MM(b.y1-b.y0),X=x=>gx+x*k,Y=y=>gy+y*k;
   const cx=lay.x,top=g.drop+off,cy=top+h/2;
   ctx.save();ctx.setLineDash([6,5]);ctx.lineWidth=1.5;ctx.strokeStyle='rgba(47,67,160,.8)';ctx.beginPath();ctx.moveTo(X(0),Y(g.drop-6));ctx.lineTo(X(0),Y(g.L-10));ctx.stroke();
   ctx.setLineDash([]);ctx.strokeStyle='#2f43a0';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(X(-55),Y(g.drop));ctx.lineTo(X(55),Y(g.drop));ctx.stroke();
@@ -965,8 +994,8 @@ function renderGuide(){const ol=$('guideSteps');if(!ol)return;const n=hoopNums()
   ol.innerHTML=steps.map(t=>`<li>${esc(t)}</li>`).join('');
   $('guideSum').textContent=`Center mark: ${inCm(n.down)} below the collar seam${L.x?`, ${inCm(Math.abs(L.x))} to the wearer’s left`:', on the center line'}. Design is ${(n.w/25.4).toFixed(1)} × ${(n.h/25.4).toFixed(1)} in.`}
 /* printable 1:1 template */
-function buildTemplate(){const n=hoopNums(),b=bbox(P()),bcx=(b.x0+b.x1)/2,bcy=(b.y0+b.y1)/2,W=190,H=235,CX=n.lay.x?135:95,CY=150;
-  let path='';for(const pt of design.parts){if(pt.hidden)continue;let pen=false;for(const q of pt.pts){const x=(CX+(q.x-bcx)/10).toFixed(2),y=(CY+(q.y-bcy)/10).toFixed(2);
+function buildTemplate(){const n=hoopNums(),b=artBox(),bcx=(b.x0+b.x1)/2,bcy=(b.y0+b.y1)/2,W=190,H=235,CX=n.lay.x?135:95,CY=150;
+  let path='';for(const pt of design.parts){if(pt.hidden||pt.basting)continue;let pen=false;for(const q of pt.pts){const x=(CX+(q.x-bcx)/10).toFixed(2),y=(CY+(q.y-bcy)/10).toFixed(2);
     if(q.c===ST){path+=(pen?'L':'M')+x+' '+y;pen=true}else if(q.c===JUMP){path+='M'+x+' '+y;pen=true}}}
   const collarY=CY-n.down,shirtX=CX-n.lay.x,T=(x,y,t,o='')=>`<text x="${x}" y="${y}" ${o}>${esc(t)}</text>`;
   let svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${W}mm" height="${H}mm" viewBox="0 0 ${W} ${H}" font-family="Archivo, Arial, sans-serif" font-size="3.6">`;
@@ -981,7 +1010,7 @@ function buildTemplate(){const n=hoopNums(),b=bbox(P()),bcx=(b.x0+b.x1)/2,bcy=(b
   const by=H-12;svg+=`<path d="M10 ${by}h25.4M10 ${by-2}v4M35.4 ${by-2}v4" stroke="#141a30" stroke-width=".4"/>`+T(10,by-3.5,'1 inch')+`<path d="M60 ${by}h50M60 ${by-2}v4M110 ${by-2}v4" stroke="#141a30" stroke-width=".4"/>`+T(60,by-3.5,'5 cm')+T(118,by+1,'Measure these to check it printed at 100%');
   svg+='</svg>';
   const L=n.lay.n||'Center chest';
-  $('tpl').innerHTML=`<div class="tplhead"><b>${esc(fileName)}</b> · ${esc(L)} on a ${esc(gSize)} ${esc(GSPEC[gType].name.toLowerCase())} · design ${(n.w/25.4).toFixed(2)} × ${(n.h/25.4).toFixed(2)} in<br>Threads: ${esc(threadLine())}<br>Print at 100% (no “fit to page”). Lay the sheet on the shirt with the blue line on the collar seam and the ${n.lay.x?'solid blue vertical line':'dashed vertical line'} on the center fold, then poke or chalk through the red +.</div>${svg}`}
+  $('tpl').innerHTML=`<div class="tplhead"><b>${esc(fileName)}</b> · ${esc(L)} on ${esc(aSize())} ${esc(GSPEC[gType].name.toLowerCase())} · design ${(n.w/25.4).toFixed(2)} × ${(n.h/25.4).toFixed(2)} in<br>Threads: ${esc(threadLine())}<br>Print at 100% (no “fit to page”). Lay the sheet on the shirt with the blue line on the collar seam and the ${n.lay.x?'solid blue vertical line':'dashed vertical line'} on the center fold, then poke or chalk through the red +.</div>${svg}`}
 $('tplPrint').onclick=()=>{buildTemplate();try{window.print()}catch(e){toast('Printing isn’t available here. Open the site in Safari or Chrome to print.')}};
 $('gMeas').onchange=e=>{gMeas=e.target.checked;views.garment.fit=true;try{localStorage.setItem('sfe-gmeas',gMeas?'1':'0')}catch(_){}draw()};
 
@@ -1032,16 +1061,17 @@ $('sim').addEventListener('pointerdown',stopPlay);
 
 /* basting box */
 function renderBaste(){$('baste').textContent=design.parts.some(p=>p.basting)?'Remove basting box':'Add basting box'}
-$('baste').onclick=()=>{const ex=design.parts.findIndex(p=>p.basting);
-  if(ex>=0){op(()=>{design.parts.splice(ex,1)},'Basting box removed');return}
-  const vis=design.parts.filter(p=>!p.hidden&&!p.basting);if(!vis.length)return;
+function makeBasting(){const vis=design.parts.filter(p=>!p.hidden&&!p.basting);if(!vis.length)return null;
   const b=bbox({blocks:vis}),hp=hoop(),cx=(b.x0+b.x1)/2,cy=(b.y0+b.y1)/2,w=(b.x1-b.x0)/2,h=(b.y1-b.y0)/2;
-  const hx=Math.min(w+50,hp.w/2-10),hy=Math.min(h+50,hp.h/2-10);
-  if(hx<w+10||hy<h+10){toast('There isn’t room for a basting box: the design nearly fills the hoop.',5000);return}
+  const hx=Math.min(w+50,hp.w/2-10),hy=Math.min(h+50,hp.h/2-10);if(hx<w+10||hy<h+10)return null;
   const corners=[[cx-hx,cy-hy],[cx+hx,cy-hy],[cx+hx,cy+hy],[cx-hx,cy+hy],[cx-hx,cy-hy]],pts=[{x:corners[0][0],y:corners[0][1],c:JUMP}];
   for(let i=1;i<corners.length;i++){const[a,c]=[corners[i-1],corners[i]],n=Math.max(1,Math.round(Math.hypot(c[0]-a[0],c[1]-a[1])/50));for(let k=1;k<=n;k++)pts.push({x:a[0]+(c[0]-a[0])*k/n,y:a[1]+(c[1]-a[1])*k/n,c:ST})}
   pts.push({x:corners[0][0],y:corners[0][1],c:TRIM});
-  op(()=>{const np={color:'#a8a8a8',hidden:false,name:'Basting box',basting:true,pts};design.parts.unshift(np)},`Basting box added ${((hx-w)/10).toFixed(0)} mm outside the design. It sews first.`)};
+  return{color:'#a8a8a8',hidden:false,name:'Basting box',basting:true,pts,gap:Math.round((hx-w)/10)}}
+$('baste').onclick=()=>{const ex=design.parts.findIndex(p=>p.basting);
+  if(ex>=0){op(()=>{design.parts.splice(ex,1)},'Basting box removed');return}
+  const np=makeBasting();if(!np){toast('There isn’t room for a basting box: the design nearly fills the hoop.',5000);return}
+  const gap=np.gap;delete np.gap;op(()=>{design.parts.unshift(np)},`Basting box added ${gap} mm outside the design. It sews first.`)};
 /* tabs */
 const TABS=['design','layers','adjust','save'];
 function showTab(n,focus){TABS.forEach(t=>{const on=t===n;$('t-'+t).setAttribute('aria-selected',on);$('t-'+t).tabIndex=on?0:-1;$('p-'+t).hidden=!on});if(focus)$('t-'+n).focus();try{localStorage.setItem('sfe-tab',n)}catch(e){}}
