@@ -15,7 +15,7 @@ Open machine embroidery files in your browser, edit them, fit them to a Brother 
 - **Preview:** zoom and pan, a stitch-out slider that replays the sewing order, and a fabric color picker.
 - **On a garment:** a t-shirt, crewneck or hoodie in sizes S to XL at real scale, with High center, Center chest, Mid chest and Left chest layouts, Compare all, a below-the-collar slider, and an open-jacket overlay that says whether the design stays visible. It also warns about hoodie drawstrings and the front pocket.
 - **Size suggestions:** the garment view suggests a size for the layout, garment and shirt size (S–2XL), with one-tap resize.
-- **Hooping help:** measurements on the garment view (collar seam to the design's center mark, sewing area), step-by-step hooping instructions with those numbers, a printable 1:1 template to lay on the shirt, and a Measure ruler for the preview.
+- **Hooping help:** measurements on the garment view (collar seam to the design's center mark, sewing area), step-by-step hooping instructions with those numbers, a 1:1 template PDF to print and lay on the shirt (share sheet on phones, download on computers), and a Measure ruler for the preview.
 - **Thread tools:** New brothread / Brother thread picker by spool number (40-spool kit or all 61 colors), "Match my thread colors", thread order list with stitch counts and minutes, also printed on the template.
 - **Checks:** stitch density overlay (orange and red where stitches pile up), Play button for the stitch-out, and a one-tap basting box for hooping shirts.
 - **Undo/redo** for every edit. Your last design is kept on the device and reopens next visit, and the page warns before you leave with unsaved edits. Works offline and installs to the home screen.

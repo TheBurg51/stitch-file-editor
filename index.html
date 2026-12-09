@@ -242,8 +242,8 @@ input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
       <div class="bar" id="goffrow" style="flex-wrap:nowrap"><label for="gOff" style="white-space:nowrap">Below collar</label><input type="range" id="gOff" min="20" max="260" step="5"><span class="meta" id="gOffV" style="min-width:6.5em;text-align:right;white-space:nowrap"></span></div>
       <div class="sizebox" id="gsize"><div class="sztxt"><b id="gsizeT"></b><span class="hint" id="gsizeD"></span></div><button id="gsizeBtn" hidden></button></div>
       <p class="hint" id="ginfo" style="margin:0;padding:0 12px 10px"></p>
-      <div class="bar"><label class="chk"><input type="checkbox" id="gMeas" checked>Show hooping measurements</label><button id="tplPrint">Print 1:1 template</button></div>
-      <details class="guide" id="guide"><summary>How to hoop it on the shirt</summary><p class="hint" id="guideSum" style="margin:0 0 6px"></p><ol id="guideSteps"></ol><p class="hint">Or print the 1:1 template, lay its blue line on the collar seam and its center line on the shirt’s center fold, and mark through the red +.</p></details>
+      <div class="bar"><label class="chk"><input type="checkbox" id="gMeas" checked>Show hooping measurements</label><button id="tplPrint">1:1 template (PDF)</button></div>
+      <details class="guide" id="guide"><summary>How to hoop it on the shirt</summary><p class="hint" id="guideSum" style="margin:0 0 6px"></p><ol id="guideSteps"></ol><p class="hint">Or tap 1:1 template (PDF), print it at 100% (Actual size), lay its blue line on the collar seam and its center line on the shirt’s center fold, and mark through the red +.</p></details>
     </div>
     <div class="bar" id="simbar" style="flex-wrap:nowrap">
       <button class="ic" id="play" aria-label="Play the stitch-out" title="Play"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></button>
@@ -311,7 +311,7 @@ input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
     </div>
   </aside>
 </main>
-<footer class="foot">Stitch File Editor v1.16 · Your files never leave your device: everything runs in the browser. · <a href="https://github.com/TheBurg51/stitch-file-editor">Source on GitHub</a></footer>
+<footer class="foot">Stitch File Editor v1.17 · Your files never leave your device: everything runs in the browser. · <a href="https://github.com/TheBurg51/stitch-file-editor">Source on GitHub</a></footer>
 <div id="ptr" role="status" aria-label="Pull to refresh" hidden><svg viewBox="0 0 24 24"><path d="M12 5v14"/><path d="m6 13 6 6 6-6"/></svg></div>
 <dialog id="palDlg" aria-labelledby="palTitle"><div class="palhead"><div><h2 id="palTitle">Thread colors</h2><div class="seg" role="group" aria-label="Which threads" style="margin-top:6px"><button id="kit40" aria-pressed="true">My 40-spool kit</button><button id="kitAll" aria-pressed="false">All 61 colors</button></div></div><button id="palClose" class="ic" aria-label="Close">✕</button></div>
   <div class="palgrid" id="palGrid"></div>
@@ -1022,10 +1022,66 @@ function buildTemplate(){const n=hoopNums(),b=artBox(),bcx=(b.x0+b.x1)/2,bcy=(b.
   svg+='</svg>';
   const L=n.lay.n||'Center chest';
   $('tpl').innerHTML=`<div class="tplhead"><b>${esc(fileName)}</b> · ${esc(L)} on ${esc(aSize())} ${esc(GSPEC[gType].name.toLowerCase())} · design ${(n.w/25.4).toFixed(2)} × ${(n.h/25.4).toFixed(2)} in<br>Threads: ${esc(threadLine())}<br>Print at 100% (no “fit to page”). Lay the sheet on the shirt with the blue line on the collar seam and the ${n.lay.x?'solid blue vertical line':'dashed vertical line'} on the center fold, then poke or chalk through the red +.</div>${svg}`}
-$('tplPrint').onclick=()=>{buildTemplate();try{window.print()}catch(e){toast('Printing isn’t available here. Open the site in Safari or Chrome to print.')}};
+/* 1:1 template as a PDF (exact size on any printer; iPhone home-screen apps can't use window.print).
+   Drawn in mm on a US Letter page, converted to PDF points. Fonts: the PDF's built-in Helvetica. */
+function templatePDF(){const n=hoopNums(),b=artBox(),bcx=(b.x0+b.x1)/2,bcy=(b.y0+b.y1)/2,PW=215.9,PH=279.4,OX=12.95,OY=34,W=190,H=235,CX=n.lay.x?135:95,CY=150;
+  const k=72/25.4,X=x=>((OX+x)*k).toFixed(2),Y=y=>((PH-(OY+y))*k).toFixed(2),Xp=x=>((x)*k).toFixed(2),Yp=y=>((PH-y)*k).toFixed(2);
+  const cmds=[],col=h=>{const[r,g,bl]=hex2rgb(h);return`${(r/255).toFixed(3)} ${(g/255).toFixed(3)} ${(bl/255).toFixed(3)}`};
+  const win={'’':'\x92','‘':'\x91','“':'\x93','”':'\x94','×':'\xd7','·':'\xb7','–':'\x96','—':'\x97','°':'\xb0','é':'\xe9'};
+  const pstr=t=>'('+[...String(t)].map(c=>win[c]||(c.charCodeAt(0)<256?c:'?')).join('').replace(/[\\()]/g,m=>'\\'+m)+')';
+  const stroke=(hex,w,dash)=>cmds.push(`${col(hex)} RG ${(w*k).toFixed(2)} w ${dash?`[${dash.map(v=>(v*k).toFixed(2)).join(' ')}] 0 d`:'[] 0 d'}`);
+  const line=(x1,y1,x2,y2)=>cmds.push(`${X(x1)} ${Y(y1)} m ${X(x2)} ${Y(y2)} l S`);
+  const text=(x,y,t,{size=3.6,bold=false,color='#141a30',anchor='start',rot=0,page=false}={})=>{const pt=size*k,wid=String(t).length*pt*.5,dx=anchor==='middle'?-wid/2:0;
+    const px=page?Xp(x):X(x),py=page?Yp(y):Y(y);
+    cmds.push(`BT /${bold?'F2':'F1'} ${pt.toFixed(2)} Tf ${col(color)} rg ${rot?`0 1 -1 0 ${px} ${py} Tm`:`1 0 0 1 ${(+px+dx).toFixed(2)} ${py} Tm`} ${pstr(t)} Tj ET`)};
+  const wrap=(t,max)=>{const out=[];let l='';for(const w of t.split(' ')){if((l+' '+w).trim().length>max){out.push(l.trim());l=w}else l+=' '+w}if(l.trim())out.push(l.trim());return out};
+  // header, in page coordinates (mm from the top-left of the sheet)
+  const L=n.lay.n||'Center chest';let hy=12;
+  text(OX,hy,`${fileName} · ${L} on ${aSize()} ${GSPEC[gType].name.toLowerCase()} · design ${(n.w/25.4).toFixed(2)} × ${(n.h/25.4).toFixed(2)} in`,{size:4,bold:true,page:true});hy+=5.5;
+  for(const ln of wrap(`Threads: ${threadLine()}`,110)){text(OX,hy,ln,{size:3.4,page:true});hy+=4.6}
+  for(const ln of wrap(`Print at 100% / Actual size (not “fit to page”). Lay the sheet on the shirt with the blue line on the collar seam and the ${n.lay.x?'solid blue vertical line':'dashed vertical line'} on the center fold, then poke or chalk through the red +.`,110)){text(OX,hy,ln,{size:3.4,page:true});hy+=4.6}
+  // sewing area
+  stroke('#d0293a',.35,[2,1.5]);cmds.push(`${X(CX-50)} ${Y(CY+50)} ${(100*k).toFixed(2)} ${(100*k).toFixed(2)} re S`);
+  text(CX-50,CY-52,`${se()?'SE700 ':''}4 × 4 in sewing area`,{color:'#d0293a'});
+  // design outline
+  stroke('#8a90a8',.25);let path='';
+  for(const pt of design.parts){if(pt.hidden||pt.basting)continue;let pen=false;for(const q of pt.pts){const x=CX+(q.x-bcx)/10,y=CY+(q.y-bcy)/10;
+    if(q.c===ST){path+=`${X(x)} ${Y(y)} ${pen?'l':'m'} `;pen=true}else if(q.c===JUMP){if(pen)path+='S ';path+=`${X(x)} ${Y(y)} m `;pen=true}}if(pen)path+='S '}
+  if(path)cmds.push('1 J 1 j '+path+'0 J 0 j');
+  // center lines
+  const collarY=CY-n.down,shirtX=CX-n.lay.x;
+  stroke('#2f43a0',.3,[3,2]);line(CX,Math.max(2,collarY),CX,CY+52);line(CX,CY+61,CX,H-22);line(4,CY,W-4,CY);
+  // center mark
+  stroke('#d0293a',.6);line(CX-8,CY,CX+8,CY);line(CX,CY-8,CX,CY+8);
+  const r=1.2,c=.5523*r;cmds.push(`${X(CX+r)} ${Y(CY)} m ${X(CX+r)} ${Y(CY-c)} ${X(CX+c)} ${Y(CY-r)} ${X(CX)} ${Y(CY-r)} c ${X(CX-c)} ${Y(CY-r)} ${X(CX-r)} ${Y(CY-c)} ${X(CX-r)} ${Y(CY)} c ${X(CX-r)} ${Y(CY+c)} ${X(CX-c)} ${Y(CY+r)} ${X(CX)} ${Y(CY+r)} c ${X(CX+c)} ${Y(CY+r)} ${X(CX+r)} ${Y(CY+c)} ${X(CX+r)} ${Y(CY)} c S`);
+  text(CX,CY+57,'Red + = design center. Line up the hoop sheet’s + with it.',{bold:true,color:'#d0293a',anchor:'middle'});
+  // collar seam and shirt center
+  if(collarY>=6){const cl=n.lay.x&&shirtX>3?Math.min(CX-45,shirtX-8):CX-45;stroke('#2f43a0',.8);line(cl,collarY,CX+45,collarY);text(cl,collarY-2,'Lay this line on the bottom of the collar seam',{bold:true,color:'#2f43a0'})}
+  else text(6,8,`Collar seam is ${inCm(n.down)} above the design center (off this page): measure it on the shirt.`,{bold:true,color:'#2f43a0'});
+  if(n.lay.x&&shirtX>3){stroke('#2f43a0',.8);line(shirtX,Math.max(2,collarY),shirtX,H-22);text(shirtX-1.2,CY+40,'Shirt center line (fold)',{bold:true,color:'#2f43a0',rot:1})}
+  else if(!n.lay.x)text(CX+2,Math.max(collarY+8,12),'Shirt center line (fold)',{bold:true,color:'#2f43a0'});
+  // scale check bars
+  const by=H-12;stroke('#141a30',.4);line(10,by,35.4,by);line(10,by-2,10,by+2);line(35.4,by-2,35.4,by+2);line(60,by,110,by);line(60,by-2,60,by+2);line(110,by-2,110,by+2);
+  text(10,by-3.5,'1 inch');text(60,by-3.5,'5 cm');text(118,by+1,'Measure these to check it printed at 100%');
+  // assemble the PDF
+  const content=cmds.join('\n'),objs=['<</Type/Catalog/Pages 2 0 R/ViewerPreferences<</PrintScaling/None>>>>','<</Type/Pages/Kids[3 0 R]/Count 1>>',
+    `<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Resources<</Font<</F1 4 0 R/F2 5 0 R>>>>/Contents 6 0 R>>`,
+    '<</Type/Font/Subtype/Type1/BaseFont/Helvetica/Encoding/WinAnsiEncoding>>','<</Type/Font/Subtype/Type1/BaseFont/Helvetica-Bold/Encoding/WinAnsiEncoding>>',
+    `<</Length ${content.length}>>\nstream\n${content}\nendstream`];
+  let pdf='%PDF-1.4\n%\xe2\xe3\xcf\xd3\n';const offs=[];objs.forEach((o,i)=>{offs.push(pdf.length);pdf+=`${i+1} 0 obj\n${o}\nendobj\n`});
+  const xref=pdf.length;pdf+=`xref\n0 ${objs.length+1}\n0000000000 65535 f \n`+offs.map(o=>String(o).padStart(10,'0')+' 00000 n \n').join('')+`trailer\n<</Size ${objs.length+1}/Root 1 0 R>>\nstartxref\n${xref}\n%%EOF`;
+  const out=new Uint8Array(pdf.length);for(let i=0;i<pdf.length;i++)out[i]=pdf.charCodeAt(i)&255;return out}
+async function shareOrDownload(name,bytes,mime){
+  if(inClaude){offer(name,bytes);return}
+  const file=new File([bytes],name,{type:mime});
+  if(matchMedia('(pointer:coarse)').matches&&navigator.canShare&&navigator.canShare({files:[file]})){
+    try{await navigator.share({files:[file]});return}catch(e){if(e&&e.name==='AbortError')return}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);toast(`Saved ${name}. Open it and print at 100% (Actual size).`,5000)}
+$('tplPrint').onclick=()=>{let pdf;try{pdf=templatePDF()}catch(e){toast('Couldn’t make the template.');return}
+  const base=(fileName||'design').replace(/[^A-Za-z0-9 _-]/g,'').trim()||'design';shareOrDownload(`${base}-template.pdf`,pdf,'application/pdf')};
 $('gMeas').onchange=e=>{gMeas=e.target.checked;views.garment.fit=true;try{localStorage.setItem('sfe-gmeas',gMeas?'1':'0')}catch(_){}draw()};
 
-window.SFE={get view(){return view},get meas(){return meas},buildTemplate};/* read-only hooks for tools/tests */
+window.SFE={get view(){return view},get meas(){return meas},buildTemplate,templatePDF};/* read-only hooks for tools/tests */
 
 /* Brother thread picker */
 let palApply=null,palEditing=false;

@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.17 · 2026-12-09
+- Fixed: the 1:1 template didn't work in the iPhone home-screen app, which doesn't support printing from a page. The button is now "1:1 template (PDF)": it builds an actual-size Letter PDF (thread order, collar-seam and center-fold lines, design outline, red center +, sewing area, 1 in and 5 cm check bars). On a phone it opens the share sheet (Print, Save to Files, AirDrop); on a computer it downloads the PDF. The PDF asks printers not to scale it.
+
 ## v1.16 · 2026-12-09
 - Thread colors now use New brothread / Brother spool numbers: New brothread's Brother-assortment spools carry Brother's color numbers, so every color is labeled like "214 Deep Gold" in Layers, the selection controls, the thread order and the printed template.
 - The thread picker lists those spools with a switch between "My 40-spool kit" (Brother's 40-color assortment) and all 61 Brother colors; the choice is remembered. "Any other color" is still there.
