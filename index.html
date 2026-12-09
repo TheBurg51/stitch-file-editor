@@ -154,9 +154,10 @@ html{overscroll-behavior:none;touch-action:manipulation;touch-action:pan-x pan-y
 .palhead h2{margin:0;font-size:18px}
 .palgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:6px;padding:6px 12px;overflow:auto;max-height:calc(min(80vh,720px) - 130px)}
 .palgrid button{justify-content:flex-start;gap:10px;padding:0 10px 0 6px;font-size:14px;white-space:normal;text-align:left;line-height:1.15;box-shadow:none}
+.palgrid button b{font-variant-numeric:tabular-nums}.palgrid button small{color:var(--mut);font-size:12px}
 .palgrid button i{width:30px;height:30px;border-radius:50%;flex:none;box-shadow:inset 0 -3px 0 rgba(0,0,0,.2),0 0 0 1px color-mix(in srgb,var(--ink) 30%,transparent)}
 .palgrid button[aria-current=true]{border-color:var(--sel);box-shadow:inset 0 0 0 2px var(--sel)}
-.palfoot{display:flex;align-items:center;gap:10px;padding:10px 18px 16px;border-top:1px solid var(--line)}
+.palfoot{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px 18px 16px;border-top:1px solid var(--line)}
 .palfoot input{width:44px;height:44px;border:1px solid var(--line);border-radius:10px;padding:2px;background:var(--card)}
 .sizebox{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:8px 12px 10px;padding:10px 12px;border-radius:12px;background:var(--selt);border:1.5px dashed var(--stitch)}
 .sizebox .sztxt{flex:1 1 220px;display:flex;flex-direction:column;gap:2px}
@@ -271,8 +272,8 @@ input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
       <ul class="blocks layers" id="layers"></ul>
       <h2 class="sub">Colors</h2>
       <ul class="blocks" id="blocks"></ul>
-      <div class="row" style="margin-top:10px"><button id="snap">Match Brother thread colors</button></div>
-      <p class="hint">Colors are in stitch order. Hidden colors are left out of the saved file. A PES file carries the nearest Brother thread for each color, which is what the SE700 shows on screen. DST and EXP don't store colors.</p>
+      <div class="row" style="margin-top:10px"><button id="snap">Match my thread colors</button></div>
+      <p class="hint">Colors are in stitch order, labeled with the New brothread / Brother spool number. Hidden colors are left out of the saved file. A PES file carries the nearest Brother thread for each color, which is what the SE700 shows on screen. DST and EXP don't store colors.</p>
     </div>
     <div class="pane" role="tabpanel" id="p-adjust" aria-labelledby="t-adjust" hidden>
       <h2>Transform</h2>
@@ -310,11 +311,11 @@ input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
     </div>
   </aside>
 </main>
-<footer class="foot">Stitch File Editor v1.15 · Your files never leave your device: everything runs in the browser. · <a href="https://github.com/TheBurg51/stitch-file-editor">Source on GitHub</a></footer>
+<footer class="foot">Stitch File Editor v1.16 · Your files never leave your device: everything runs in the browser. · <a href="https://github.com/TheBurg51/stitch-file-editor">Source on GitHub</a></footer>
 <div id="ptr" role="status" aria-label="Pull to refresh" hidden><svg viewBox="0 0 24 24"><path d="M12 5v14"/><path d="m6 13 6 6 6-6"/></svg></div>
-<dialog id="palDlg" aria-labelledby="palTitle"><div class="palhead"><h2 id="palTitle">Brother thread colors</h2><button id="palClose" class="ic" aria-label="Close">✕</button></div>
+<dialog id="palDlg" aria-labelledby="palTitle"><div class="palhead"><div><h2 id="palTitle">Thread colors</h2><div class="seg" role="group" aria-label="Which threads" style="margin-top:6px"><button id="kit40" aria-pressed="true">My 40-spool kit</button><button id="kitAll" aria-pressed="false">All 61 colors</button></div></div><button id="palClose" class="ic" aria-label="Close">✕</button></div>
   <div class="palgrid" id="palGrid"></div>
-  <div class="palfoot"><label class="chk" for="palCustom">Any other color</label><input type="color" id="palCustom"></div></dialog>
+  <div class="palfoot"><label class="chk" for="palCustom">Any other color</label><input type="color" id="palCustom"><span class="hint" style="margin:0">Numbers match New brothread and Brother spools. Screen colors are approximate.</span></div></dialog>
 <div id="tpl" class="tpl"></div>
 <div id="toast" role="status"></div>
 <script>
@@ -572,7 +573,17 @@ const se=()=>$('mach').value==='se700';
 function hoop(){if(se())return{w:1000,h:1000};const[w,h]=$('hoop').value.split('x').map(Number);return{w:w*10,h:h*10}}
 function applyMachine(){$('hooprow').hidden=se();$('se700card').hidden=!se();if(se())$('fmt').value='pes';updSaveLabel()}
 function updSaveLabel(){$('hsave').textContent=`Save ${$('fmt').value.toUpperCase()}`}
-const threadName=c=>PECT[nearest(hex2rgb(c),PECT)][3];
+/* New brothread / Brother thread numbers. New brothread spools without an "N" use Brother's color numbers.
+   Codes and names: Brother's official thread list (first 40 = the 40-color assortment). Screen colors come from the
+   Brother palette the machine uses (PEC); Linen has no PEC entry, so its swatch is an approximation. */
+const BRO_LIST=[[1,'White',1],[5,'Silver',1],[7,'Prussian Blue',1],[10,'Cream Brown',1],[17,'Light Blue',1],[19,'Sky Blue',1],[27,'Fresh Green',1],[30,'Vermilion',1],[58,'Dark Brown',1],[70,'Cornflower Blue',1],[79,'Salmon Pink',1],[85,'Pink',1],[86,'Deep Rose',1],[107,'Dark Fuchsia',1],[124,'Flesh Pink',1],[205,'Yellow',1],[208,'Orange',1],[209,'Tangerine',1],[214,'Deep Gold',1],[307,'Linen',1],[323,'Light Brown',1],[328,'Brass',1],[339,'Clay Brown',1],[348,'Khaki',1],[405,'Blue',1],[420,'Electric Blue',1],[502,'Mint Green',1],[507,'Emerald Green',1],[513,'Lime Green',1],[515,'Moss Green',1],[534,'Teal Green',1],[612,'Lilac',1],[614,'Purple',1],[620,'Magenta',1],[704,'Pewter',1],[707,'Dark Gray',1],[800,'Red',1],[810,'Light Lilac',1],[843,'Beige',1],[900,'Black',1],
+  [126,'Pumpkin'],[202,'Lemon Yellow'],[206,'Harvest Gold'],[330,'Russet Brown'],[333,'Amber Red'],[337,'Reddish Brown'],[399,'Warm Gray'],[406,'Ultramarine'],[415,'Peacock Blue'],[509,'Leaf Green'],[517,'Dark Olive'],[519,'Olive Green'],[542,'Seacrest'],[607,'Wisteria Violet'],[613,'Violet'],[804,'Lavender'],[807,'Carmine'],[808,'Deep Green'],[812,'Cream Yellow'],[817,'Gray'],[869,'Royal Purple']];
+const BRO=BRO_LIST.map(([code,name,k40])=>{const t=PECT.find(x=>x&&x[3]===name);return{code,name,k40:!!k40,rgb:t?t.slice(0,3):[240,232,212],approx:!t}});
+const broNum=c=>String(c).padStart(3,'0');
+let thKit='40';try{const k=localStorage.getItem('sfe-kit');if(k==='40'||k==='all')thKit=k}catch(e){}
+const kitList=()=>thKit==='40'?BRO.filter(b=>b.k40):BRO;
+const nearestBro=(hex,list=BRO)=>{const rgb=hex2rgb(hex);let best=list[0],bd=Infinity;for(const b of list){const d=cdist(rgb,b.rgb);if(d<bd){bd=d;best=b}}return best};
+const threadName=c=>{const b=nearestBro(c);return`${broNum(b.code)} ${b.name}`};
 function push(){undo.push(clone(design));if(undo.length>40)undo.shift();redo=[];dirty=true}
 function total(){let n=0;for(const p of design.parts)if(!p.hidden)n+=p.pts.length;return n}
 const FABRICS=[['#f7f5f0','White cotton'],['#e6dcc8','Natural linen'],['#a9abae','Heather gray'],['#1c1c1e','Black'],['#1f2a44','Navy'],['#3d5c7d','Denim'],['#a8232c','Red'],['#2e4a39','Forest green'],['#f0c6cf','Pink'],['#c8b48c','Khaki']];
@@ -809,7 +820,7 @@ function simLabel(){const v=+$('sim').value;$('simv').textContent=v>=simMax?'All
 function updPct(){const b=bbox(tgt()),p=(+$('pct').value||100)/100,el=$('pctv');
   el.textContent=`New size ${mm((b.x1-b.x0)*p)} × ${mm((b.y1-b.y0)*p)} mm.`+(Math.abs(p-1)>.2?' Stitch count stays the same, so scaling more than 20% can leave gaps or bunch up the thread.':'');
   el.classList.toggle('warn',Math.abs(p-1)>.2)}
-function op(f,msg){const so=cur();push();const r=f();const t=r&&r.pts?r:so;sel=t?design.parts.indexOf(t):-1;refresh(true);if(msg)toast(msg)}
+function op(f,msg){if(typeof msg==='function'){const m0=msg;msg=null;const r0=op(f,null);toast(m0());return r0}const so=cur();push();const r=f();const t=r&&r.pts?r:so;sel=t?design.parts.indexOf(t):-1;refresh(true);if(msg)toast(msg)}
 function select(i){
   if(groupPick){if(i<0||i===sel)return;const a=cur(),b=design.parts[i],ga=a.group,gb=b.group;endGroupPick();
     op(()=>{const g=ga!=null?ga:gb!=null?gb:Date.now()%1e9;for(const p of design.parts)if(p===a||p===b||(ga!=null&&p.group===ga)||(gb!=null&&p.group===gb))p.group=g;return a},`Grouped ${pname(design.parts.indexOf(a))} and ${pname(i)}: they now move and resize together`);return}
@@ -828,7 +839,7 @@ $('mach').onchange=()=>{try{localStorage.setItem('sfe-mach',$('mach').value)}cat
 $('fitHoop').onclick=()=>{const b=bbox(P()),hp=hoop(),w=b.x1-b.x0,h=b.y1-b.y0,p=Math.min((hp.w-10)/w,(hp.h-10)/h);
   if(p>=1){toast('Already fits the hoop');return}
   op(()=>xformPts(P(),(x,y)=>[x*p,y*p]),`Shrunk to ${Math.round(p*100)}% to fit`+(p<.8?'. Big reductions can make stitches pile up, so test-sew it first.':''))};
-$('snap').onclick=()=>op(()=>{for(const pt of design.parts)pt.color=rgb2hex(PECT[nearest(hex2rgb(pt.color),PECT)])},'Colors set to the nearest Brother threads');
+$('snap').onclick=()=>op(()=>{for(const pt of design.parts)pt.color=rgb2hex(nearestBro(pt.color,kitList()).rgb)},()=>`Colors matched to your ${thKit==='40'?'40-spool kit':'thread colors'}`);
 $('hoop').onchange=()=>{try{localStorage.setItem('sfe-hoop',$('hoop').value)}catch(e){}view.fit=true;refresh(true)};
 $('sim').oninput=()=>{simLabel();draw()};
 /* colors: one swatch per run of same-colored parts */
@@ -1018,15 +1029,20 @@ window.SFE={get view(){return view},get meas(){return meas},buildTemplate};/* re
 
 /* Brother thread picker */
 let palApply=null,palEditing=false;
-function openPalette(current,apply,what){palApply=apply;const cur0=(current||'').toLowerCase();
-  $('palTitle').textContent=`Brother thread for ${what}`;
-  $('palGrid').innerHTML=PECT.map((t,i)=>t?`<button data-i="${i}" ${rgb2hex(t)===cur0?'aria-current="true"':''}><i style="background:${rgb2hex(t)}"></i>${esc(t[3])}</button>`:'').join('');
+function renderPalGrid(cur0){$('kit40').setAttribute('aria-pressed',thKit==='40');$('kitAll').setAttribute('aria-pressed',thKit==='all');
+  const curB=cur0?nearestBro(cur0):null;
+  $('palGrid').innerHTML=kitList().map(b=>{const hex=rgb2hex(b.rgb),on=cur0&&hex===cur0;return`<button data-code="${b.code}" ${on?'aria-current="true"':''}><i style="background:${hex}"></i><span><b>${broNum(b.code)}</b> ${esc(b.name)}${b.approx?' <small>(approx. color)</small>':''}</span></button>`}).join('')}
+$('kit40').onclick=()=>{thKit='40';try{localStorage.setItem('sfe-kit','40')}catch(e){}renderPalGrid(($('palCustom').dataset.cur||'').toLowerCase())};
+$('kitAll').onclick=()=>{thKit='all';try{localStorage.setItem('sfe-kit','all')}catch(e){}renderPalGrid(($('palCustom').dataset.cur||'').toLowerCase())};
+function openPalette(current,apply,what){$('palCustom').dataset.cur=current||'';palApply=apply;const cur0=(current||'').toLowerCase();
+  $('palTitle').textContent=`Thread for ${what}`;
+  renderPalGrid(cur0);
   $('palCustom').value=current||'#000000';palEditing=false;
   try{$('palDlg').showModal()}catch(e){$('palDlg').setAttribute('open','')}
   const c=$('palGrid').querySelector('[aria-current=true]')||$('palGrid').querySelector('button');c&&c.focus()}
 function closePalette(){palApply=null;palEditing=false;try{$('palDlg').close()}catch(e){$('palDlg').removeAttribute('open')}}
-$('palGrid').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(!b||!palApply)return;const t=PECT[+b.dataset.i],hex=rgb2hex(t),f=palApply;
-  closePalette();op(()=>f(hex),`Thread set to ${t[3]}`)});
+$('palGrid').addEventListener('click',e=>{const b=e.target.closest('button[data-code]');if(!b||!palApply)return;const t=BRO.find(x=>x.code===+b.dataset.code),hex=rgb2hex(t.rgb),f=palApply;
+  closePalette();op(()=>f(hex),`Thread set to ${broNum(t.code)} ${t.name}`)});
 $('palCustom').addEventListener('input',e=>{if(!palApply)return;if(!palEditing){push();palEditing=true}palApply(e.target.value);draw()});
 $('palCustom').addEventListener('change',()=>{if(palEditing){palEditing=false;refresh(true)}});
 $('palClose').onclick=closePalette;
@@ -1038,7 +1054,7 @@ $('selColor').onclick=()=>{if(sel<0)return;const p=cur();openPalette(p.color,hex
 function renderThreads(){const B=M().blocks,spm=se()?400:750;
   $('threads').innerHTML=B.map(b=>{const n=b.pts.reduce((k,q)=>k+(q.c===ST),0);return`<li><span class="sw" style="background:${b.color}"></span><span>${esc(threadName(b.color))}</span><small>${fmtN(n)} st · ${Math.max(1,Math.round(n/spm))} min</small></li>`}).join('');
   $('threadHint').textContent=`${B.length} thread${B.length===1?'':'s'}, ${Math.max(0,B.length-1)} color change${B.length===2?'':'s'}. ${se()?'The SE700 stops and shows each thread name in this order.':'Your machine stops for each color in this order.'}`}
-const threadLine=()=>M().blocks.map((b,i)=>`${i+1} ${threadName(b.color)}`).join(' · ');
+const threadLine=()=>M().blocks.map((b,i)=>`${i+1}) ${threadName(b.color)}`).join('   ');
 
 /* stitch density: needle holes per square mm in 2 × 2 mm cells */
 let densOn=false,densCache=null;

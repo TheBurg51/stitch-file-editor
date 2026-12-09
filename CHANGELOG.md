@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.16 · 2026-12-09
+- Thread colors now use New brothread / Brother spool numbers: New brothread's Brother-assortment spools carry Brother's color numbers, so every color is labeled like "214 Deep Gold" in Layers, the selection controls, the thread order and the printed template.
+- The thread picker lists those spools with a switch between "My 40-spool kit" (Brother's 40-color assortment) and all 61 Brother colors; the choice is remembered. "Any other color" is still there.
+- "Match my thread colors" snaps every color to the nearest spool in the chosen kit.
+- Swatches use the Brother palette the machine itself uses; 307 Linen has no machine palette entry, so its swatch is marked approximate.
+
 ## v1.15 · 2026-12-08
 - Size suggestions in the garment view: a suggested size (longest side) for the chosen layout, garment and shirt size, based on common embroidery guides (adult tee left chest 3–4 in, sweatshirts and hoodies about half an inch larger, center chest up to 4 × 4 in), capped at what the SE700's hoop can sew. "Resize to …" applies it, with a warning when that's more than a 20% change. Compare all lists the suggestion for every layout.
 - 2XL added to the garment sizes.
