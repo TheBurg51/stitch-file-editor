@@ -162,6 +162,13 @@ html{overscroll-behavior:none;touch-action:manipulation;touch-action:pan-x pan-y
 .sizebox{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:8px 12px 10px;padding:10px 12px;border-radius:12px;background:var(--selt);border:1.5px dashed var(--stitch)}
 .sizebox .sztxt{flex:1 1 220px;display:flex;flex-direction:column;gap:2px}
 .sizebox b{font-size:16px}.sizebox .hint{margin:0}
+.trouble{border-top:1px solid var(--line);padding:0 12px 12px}
+.trouble summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center;gap:8px;color:var(--selc)}
+.trouble .stepper{display:grid;grid-template-columns:1.3fr repeat(4,1fr) 1.3fr;gap:6px;margin-bottom:10px}
+.trouble .stepper button{padding:0 6px;font-variant-numeric:tabular-nums;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+.tinfo{margin:10px 0 0;font-size:14px;line-height:1.45;padding:8px 10px;border-radius:10px;background:var(--soft);font-variant-numeric:tabular-nums}
+.tinfo b{color:var(--ink)}
+#findTap[aria-pressed=true]{background:var(--sel);color:#fff;border-color:var(--sel)}
 /* safe areas: keep content clear of the clock, notch and home bar in the home-screen app */
 header{padding-top:calc(14px + env(safe-area-inset-top));padding-left:max(4vw,16px,env(safe-area-inset-left));padding-right:max(4vw,16px,env(safe-area-inset-right))}
 body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top);background:#1d2a54;z-index:20;pointer-events:none}
@@ -251,6 +258,11 @@ input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
       <input id="sim" type="range" min="0" max="1" value="1">
       <span class="meta" id="simv" style="white-space:nowrap;min-width:8.5em;text-align:right"></span>
     </div>
+    <details class="trouble" id="trouble"><summary>Find a stitch</summary>
+      <div class="stepper" role="group" aria-label="Step through the stitches"><button data-color="-1" aria-label="Back to the start of the previous color">‹ Color</button><button data-step="-10" aria-label="Back 10 stitches">−10</button><button data-step="-1" aria-label="Back 1 stitch">−1</button><button data-step="1" aria-label="Forward 1 stitch">+1</button><button data-step="10" aria-label="Forward 10 stitches">+10</button><button data-color="1" aria-label="Forward to the start of the next color">Color ›</button></div>
+      <div class="row"><button id="findTap" aria-pressed="false">Find by tapping</button><button id="zoomNeedle">Zoom to needle</button><button id="splitHere">Split part here</button><label class="chk"><input type="checkbox" id="ghost" checked>Show unsewn faintly</label></div>
+      <p class="tinfo" id="tinfo" aria-live="polite"></p>
+    </details>
   </section>
   <aside class="panel" aria-label="Tools">
     <div class="tabs" role="tablist" aria-label="Tools">
@@ -311,7 +323,7 @@ input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
     </div>
   </aside>
 </main>
-<footer class="foot">Stitch File Editor v1.17 · Your files never leave your device: everything runs in the browser. · <a href="https://github.com/TheBurg51/stitch-file-editor">Source on GitHub</a></footer>
+<footer class="foot">Stitch File Editor v1.18 · Your files never leave your device: everything runs in the browser. · <a href="https://github.com/TheBurg51/stitch-file-editor">Source on GitHub</a></footer>
 <div id="ptr" role="status" aria-label="Pull to refresh" hidden><svg viewBox="0 0 24 24"><path d="M12 5v14"/><path d="m6 13 6 6 6-6"/></svg></div>
 <dialog id="palDlg" aria-labelledby="palTitle"><div class="palhead"><div><h2 id="palTitle">Thread colors</h2><div class="seg" role="group" aria-label="Which threads" style="margin-top:6px"><button id="kit40" aria-pressed="true">My 40-spool kit</button><button id="kitAll" aria-pressed="false">All 61 colors</button></div></div><button id="palClose" class="ic" aria-label="Close">✕</button></div>
   <div class="palgrid" id="palGrid"></div>
@@ -724,7 +736,7 @@ function gInfo(){renderSize();const el=$('ginfo');if(mode!=='garment'){el.textCo
 function renderG(){$('gctl').hidden=mode!=='garment';$('mHoop').setAttribute('aria-pressed',mode==='hoop');$('mGar').setAttribute('aria-pressed',mode==='garment');
   $('gType').value=gType;$('gSize').value=gSize;$('gJacket').checked=gJacket;$('gJColor').value=gJColor;$('gJColor').disabled=!gJacket;
   $('glay').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===gLay));
-  $('simbar').hidden=$('jumprow').hidden=mode==='garment';renderSel();
+  $('simbar').hidden=$('jumprow').hidden=$('trouble').hidden=mode==='garment';if(mode==='garment'&&findMode)setFind(false);renderSel();
   $('gMeas').checked=gMeas;$('gMeas').disabled=gLay==='all';
   $('goffrow').hidden=gLay==='all';$('gOff').value=gOff;$('gOffV').textContent=`${inch(gOff)} in · ${gOff} mm`;gInfo()}
 function setMode(m){$('drophint').hidden=m==='garment';if(splitMode)endSplit();meas=null;stopPlay();mode=m;view=views[m];renderG();draw()}
@@ -739,8 +751,8 @@ $('gOff').oninput=e=>{gOff=+e.target.value;saveG();$('gOffV').textContent=`${inc
 function fitView(){const W=cv.clientWidth,H=cv.clientHeight,b=bbox(P()),hp=hoop();
   const w=Math.max(hp.w,b.x1-b.x0)*1.12,h=Math.max(hp.h,b.y1-b.y0)*1.12;
   view.s=Math.min(W/w,H/h);view.ox=W/2-(b.x0+b.x1)/2*view.s;view.oy=H/2-(b.y0+b.y1)/2*view.s}
-function partPath(pts,n,tx,ty,s){const path=new Path2D(),jp=new Path2D();let pen=false,px=0,py=0;
-  for(let i=0;i<n;i++){const p=pts[i],X=tx+p.x*s,Y=ty+p.y*s;
+function partPath(pts,n,tx,ty,s,start=0){const path=new Path2D(),jp=new Path2D();let pen=false,px=0,py=0;
+  for(let i=start;i<n;i++){const p=pts[i],X=tx+p.x*s,Y=ty+p.y*s;
     if(p.c===JUMP){if(pen){jp.moveTo(px,py);jp.lineTo(X,Y)}path.moveTo(X,Y);pen=true}
     else if(p.c===ST){pen?path.lineTo(X,Y):path.moveTo(X,Y);pen=true}
     if(p.c!==TRIM){px=X;py=Y}}
@@ -762,12 +774,17 @@ function draw(){const dpr=devicePixelRatio||1,W=cv.clientWidth,H=cv.clientHeight
   ctx.strokeStyle=isDark(fabric)?'rgba(255,255,255,.22)':'rgba(30,40,80,.18)';ctx.lineWidth=1;ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(ox+cx*s-12,oy+cy*s);ctx.lineTo(ox+cx*s+12,oy+cy*s);ctx.moveTo(ox+cx*s,oy+cy*s-12);ctx.lineTo(ox+cx*s,oy+cy*s+12);ctx.stroke();ctx.setLineDash([]);
   const lw=Math.max(.8,4*s),show=$('jumps').checked;let budget=+$('sim').value;
   ctx.lineCap='round';ctx.lineJoin='round';
-  design.parts.forEach((pt,i)=>{if(pt.hidden||budget<=0)return;const n=Math.min(budget,pt.pts.length);budget-=pt.pts.length;
-    const[path,jp]=partPath(pt.pts,n,ox,oy,s);ctx.globalAlpha=sel>=0&&i!==sel&&!(cur().group!=null&&pt.group===cur().group)?.3:1;
+  const ghost=$('ghost').checked&&+$('sim').value<simMax;
+  design.parts.forEach((pt,i)=>{if(pt.hidden)return;const n=Math.max(0,Math.min(budget,pt.pts.length));budget-=pt.pts.length;
+    const dimA=sel>=0&&i!==sel&&!(cur().group!=null&&pt.group===cur().group)?.3:1;
+    if(ghost&&n<pt.pts.length){const[gp]=partPath(pt.pts,pt.pts.length,ox,oy,s,Math.max(0,n-1));ctx.globalAlpha=.17*dimA;ctx.strokeStyle=pt.color;ctx.lineWidth=lw;ctx.stroke(gp)}
+    if(n<=0)return;
+    const[path,jp]=partPath(pt.pts,n,ox,oy,s);ctx.globalAlpha=dimA;
     if(show){ctx.strokeStyle=isDark(fabric)?'rgba(255,255,255,.6)':'rgba(40,50,90,.55)';ctx.lineWidth=1;ctx.setLineDash([3,3]);ctx.stroke(jp);ctx.setLineDash([])}
     strokeThread(ctx,path,pt.color,lw)});
   ctx.globalAlpha=1;
   drawDensity();
+  drawNeedle();
   if(lasso&&lasso.length>1){ctx.beginPath();lasso.forEach((q,k)=>k?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]));ctx.closePath();ctx.fillStyle='rgba(230,57,70,.10)';ctx.fill();ctx.lineWidth=2;ctx.strokeStyle='#e63946';ctx.setLineDash([6,4]);ctx.stroke();ctx.setLineDash([])}
   if(sel>=0&&groupOf(sel).length>1){const q=bbox({blocks:groupOf(sel)}),x=ox+q.x0*s-14,y=oy+q.y0*s-14,w=(q.x1-q.x0)*s+28,h=(q.y1-q.y0)*s+28;ctx.lineWidth=4;ctx.strokeStyle='#fff';ctx.strokeRect(x,y,w,h);ctx.lineWidth=2.5;ctx.strokeStyle='#2f43a0';ctx.setLineDash([2,4]);ctx.strokeRect(x,y,w,h);ctx.setLineDash([])}
   if(sel>=0&&!cur().hidden){const q=bbox({blocks:[cur()]}),x=ox+q.x0*s-8,y=oy+q.y0*s-8,w=(q.x1-q.x0)*s+16,h=(q.y1-q.y0)*s+16;
@@ -815,8 +832,8 @@ function refresh(keepSim){if(sel>=design.parts.length)sel=-1;tidyGroups();densCa
   ul.innerHTML=R.map((r,i)=>`<li class="${r.hidden?'off':''}"><button class="swbtn" data-a="color" data-k="${i}" style="background:${r.color}" aria-label="Color ${i+1}: ${threadName(r.color)}. Change"></button><div class="nm">Color ${i+1}<small>${threadName(r.color)} · ${fmtN(r.st)} st</small></div><div class="acts"><button data-a="up" data-k="${i}" aria-label="Sew color ${i+1} earlier" ${i?'':'disabled'}>↑</button><button data-a="dn" data-k="${i}" aria-label="Sew color ${i+1} later" ${i<R.length-1?'':'disabled'}>↓</button><button data-a="hide" data-k="${i}">${r.hidden?'Show':'Hide'}</button><button data-a="del" data-k="${i}" aria-label="Delete color ${i+1}">✕</button></div></li>`).join('');
   renderLayers();renderSel();
   simMax=Math.max(1,total());const sim=$('sim'),atEnd=+sim.value>=+sim.max;sim.max=simMax;if(!keepSim||atEnd)sim.value=simMax;
-  simLabel();updPct();gInfo();renderThreads();renderBaste();queueSave();$('undo').disabled=!undo.length;$('redo').disabled=!redo.length;draw()}
-function simLabel(){const v=+$('sim').value;$('simv').textContent=v>=simMax?'All stitches':`${fmtN(v)} of ${fmtN(simMax)}`}
+  stCache=null;simLabel();updPct();gInfo();renderThreads();renderBaste();queueSave();$('undo').disabled=!undo.length;$('redo').disabled=!redo.length;draw()}
+function simLabel(){const v=+$('sim').value,X=stIndex();$('simv').textContent=v>=simMax?'All stitches':`Stitch ${fmtN(X.pre[v]||0)} of ${fmtN(X.total)}`;updTrouble()}
 function updPct(){const b=bbox(tgt()),p=(+$('pct').value||100)/100,el=$('pctv');
   el.textContent=`New size ${mm((b.x1-b.x0)*p)} × ${mm((b.y1-b.y0)*p)} mm.`+(Math.abs(p-1)>.2?' Stitch count stays the same, so scaling more than 20% can leave gaps or bunch up the thread.':'');
   el.classList.toggle('warn',Math.abs(p-1)>.2)}
@@ -890,6 +907,8 @@ $('redo').onclick=()=>{if(!redo.length)return;undo.push(clone(design));design=re
 document.addEventListener('keydown',e=>{
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();(e.shiftKey?$('redo'):$('undo')).click();return}
   if(/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName))return;
+  if(e.key==='Escape'&&findMode){setFind(false);return}
+  if(!e.ctrlKey&&!e.metaKey&&mode==='hoop'&&(e.key===','||e.key==='.'||e.key==='<'||e.key==='>')){e.preventDefault();stepStitches({',':-1,'.':1,'<':-10,'>':10}[e.key]);return}
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='v'&&clip){e.preventDefault();$('paste').click();return}
   if(sel<0)return;
   if((e.ctrlKey||e.metaKey)&&'xc'.includes(e.key.toLowerCase())&&e.key.length===1){e.preventDefault();$(e.key.toLowerCase()==='x'?'selCut':'selCopy').click();return}
@@ -929,6 +948,7 @@ cv.addEventListener('pointermove',e=>{if(measureMode){if(meas&&meas.drag){const 
   if(pinch)zoom(d/pinch,(a.x+b.x)/2-r.left,(a.y+b.y)/2-r.top);pinch=d});
 const up=e=>{if(measureMode){if(meas)meas.drag=false;return}if(splitMode){if(lasso&&e.type==='pointerup')finishLasso();else lasso=null;return}const wasTap=tap&&ptrs.size===1&&e.type==='pointerup';ptrs.delete(e.pointerId);pinch=0;
   if(wasTap&&mode==='garment'){const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,c=gCells.find(c=>gLay==='all'&&x>=c.x&&x<c.x+c.w&&y>=c.y&&y<c.y+c.h);if(c)setLayout(c.key);tap=null;return}
+  if(wasTap&&findMode){const r=cv.getBoundingClientRect();findAt(e.clientX-r.left,e.clientY-r.top);tap=null;return}
   if(wasTap){const r=cv.getBoundingClientRect(),i=hitTest(e.clientX-r.left,e.clientY-r.top);if(i!==sel)select(i)}tap=null};
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 async function load(file){try{const buf=await file.arrayBuffer(),[fmt,d]=parse(buf,file.name);
@@ -1144,6 +1164,66 @@ $('baste').onclick=()=>{const ex=design.parts.findIndex(p=>p.basting);
   if(ex>=0){op(()=>{design.parts.splice(ex,1)},'Basting box removed');return}
   const np=makeBasting();if(!np){toast('There isn’t room for a basting box: the design nearly fills the hoop.',5000);return}
   const gap=np.gap;delete np.gap;op(()=>{design.parts.unshift(np)},`Basting box added ${gap} mm outside the design. It sews first.`)};
+
+/* troubleshooting: find the exact stitch where a run went wrong */
+let stCache=null,findMode=false,lastFind=null;
+function stIndex(){if(stCache)return stCache;const idx=[],pre=[0],runFirst=[];let n=0,prevCol=null;
+  design.parts.forEach((pt,pi)=>{if(pt.hidden)return;const col=pt.color.toLowerCase();if(col!==prevCol){runFirst.push(idx.length);prevCol=col}
+    pt.pts.forEach((q,k)=>{idx.push([pi,k]);if(q.c===ST)n++;pre.push(n)})});
+  return stCache={idx,pre,runFirst,total:n}}
+const vForStitch=t=>{const P=stIndex().pre;let lo=1,hi=P.length-1;while(lo<hi){const m=(lo+hi)>>1;if(P[m]>=t)hi=m;else lo=m+1}return lo};
+function gotoV(v){stopPlay();const sim=$('sim');sim.value=Math.max(0,Math.min(+sim.max,v));simLabel();draw()}
+function stepStitches(d){const X=stIndex(),v=+$('sim').value,cur0=Math.min(X.pre[Math.min(v,X.pre.length-1)]||0,X.total);
+  const t=Math.max(1,Math.min(X.total,(v>=simMax?X.total:cur0)+d));gotoV(vForStitch(t))}
+function colorStep(dir){const X=stIndex(),v=+$('sim').value,starts=X.runFirst.map(r=>{let k=r;while(k<X.idx.length&&design.parts[X.idx[k][0]].pts[X.idx[k][1]].c!==ST)k++;return k+1});
+  const target=dir>0?starts.find(f=>f>v):[...starts].reverse().find(f=>f<v);
+  if(target==null){toast(dir>0?'That’s the last color.':'That’s the first color.');return}gotoV(target)}
+function needleAt(){const X=stIndex(),v=+$('sim').value;if(v<=0||v>X.idx.length)return null;const[pi,k]=X.idx[v-1];return{pi,k,q:design.parts[pi].pts[k],v}}
+function drawNeedle(){const t=$('trouble');if(t.hidden||!t.open)return;const v=+$('sim').value;if(v>=simMax&&!findMode)return;const N=needleAt();if(!N)return;
+  const{ox,oy,s}=view,pts=design.parts[N.pi].pts,X=ox+N.q.x*s,Y=oy+N.q.y*s;
+  let pk=N.k-1;while(pk>=0&&pts[pk].c===TRIM)pk--;
+  if(N.q.c===ST&&pk>=0){const p0=pts[pk];ctx.save();ctx.lineCap='round';ctx.strokeStyle='#fff';ctx.lineWidth=Math.max(5,8*s);ctx.beginPath();ctx.moveTo(ox+p0.x*s,oy+p0.y*s);ctx.lineTo(X,Y);ctx.stroke();
+    ctx.strokeStyle='#d0293a';ctx.lineWidth=Math.max(2.5,4*s);ctx.stroke();ctx.restore()}
+  ctx.save();ctx.strokeStyle='#fff';ctx.lineWidth=5;ctx.beginPath();ctx.arc(X,Y,11,0,7);ctx.stroke();ctx.strokeStyle='#d0293a';ctx.lineWidth=2.5;ctx.stroke();
+  ctx.beginPath();ctx.moveTo(X-18,Y);ctx.lineTo(X-6,Y);ctx.moveTo(X+6,Y);ctx.lineTo(X+18,Y);ctx.moveTo(X,Y-18);ctx.lineTo(X,Y-6);ctx.moveTo(X,Y+6);ctx.lineTo(X,Y+18);ctx.stroke();ctx.restore()}
+function updTrouble(){const el=$('tinfo');if(!el)return;const X=stIndex(),v=+$('sim').value;
+  if(v>=simMax){el.innerHTML='Showing the finished design. Use the buttons, the slider or <b>Find by tapping</b> to go to a stitch.';return}
+  const N=needleAt();if(!N){el.textContent='Before the first stitch.';return}
+  const pt=design.parts[N.pi],ci=X.runFirst.filter(r=>r<=v-1).length,rs=X.runFirst[ci-1],re=X.runFirst[ci]??X.idx.length;
+  const inCol=X.pre[v]-X.pre[rs],colTot=X.pre[re]-X.pre[rs];let inPart=0;for(let k=0;k<=N.k;k++)if(pt.pts[k].c===ST)inPart++;
+  const b=bbox(P()),cx=(b.x0+b.x1)/2,cy=(b.y0+b.y1)/2,dx=(N.q.x-cx)/10,dy=(cy-N.q.y)/10;
+  let pk=N.k-1;while(pk>=0&&pt.pts[pk].c===TRIM)pk--;const len=N.q.c===ST&&pk>=0?Math.hypot(N.q.x-pt.pts[pk].x,N.q.y-pt.pts[pk].y)/10:null;
+  const kind=N.q.c===JUMP?' (a jump: the needle moves without sewing)':N.q.c===TRIM?' (a thread trim)':'';
+  el.innerHTML=`<b>Stitch ${fmtN(X.pre[v])} of ${fmtN(X.total)}</b>${esc(kind)}<br>Color ${ci} of ${X.runFirst.length}, ${esc(threadName(pt.color))}: stitch ${fmtN(inCol)} of ${fmtN(colTot)} in this color<br>${esc(pname(N.pi))}: stitch ${fmtN(inPart)} of ${fmtN(stc(pt))}<br>Needle ${Math.abs(dx).toFixed(1)} mm ${dx>=0?'right':'left'} and ${Math.abs(dy).toFixed(1)} mm ${dy>=0?'up':'down'} from the hoop center${len!=null?` · stitch length ${len.toFixed(1)} mm`:''}`}
+function setFind(on){findMode=on;$('findTap').setAttribute('aria-pressed',on);fig.classList.toggle('lasso',on);
+  if(on){if(measureMode)setMeasure(false);if(splitMode)endSplit();if(mode!=='hoop')setMode('hoop');$('trouble').open=true;$('modeText').textContent='Tap where the stitching went wrong';$('modeCancel').textContent='Done';$('modebar').hidden=false;const r=fig.getBoundingClientRect();if(r.top<0||r.bottom>innerHeight)fig.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
+  else{$('modebar').hidden=true;$('modeCancel').textContent='Cancel'}draw()}
+function findAt(mx,my){const s=view.s,x=(mx-view.ox)/s,y=(my-view.oy)/s,t=Math.max(5,10/s),X=stIndex(),cands=[];let px=null,py=null,lp=-1;
+  X.idx.forEach(([pi,k],i)=>{const q=design.parts[pi].pts[k];if(pi!==lp){px=null;lp=pi}if(q.c===TRIM)return;if(q.c===ST&&px!==null&&segD(x,y,px,py,q.x,q.y)<t)cands.push(i+1);px=q.x;py=q.y});
+  if(!cands.length){toast('No stitches right there. Zoom in and tap on the thread.');return}
+  const passes=[cands[0]];for(let i=1;i<cands.length;i++)if(cands[i]-cands[i-1]>30)passes.push(cands[i]);
+  const same=lastFind&&Math.hypot(lastFind[0]-x,lastFind[1]-y)<t*2,v=+$('sim').value;
+  let pick=0;if(same){const j=passes.findIndex(p=>p>v);pick=j<0?0:j}
+  lastFind=[x,y];gotoV(passes[pick]);
+  toast(passes.length>1?`Pass ${pick+1} of ${passes.length} here · tap again for the next`:'First stitch sewn here',2200)}
+$('findTap').onclick=()=>setFind(!findMode);
+$('trouble').addEventListener('toggle',()=>{try{localStorage.setItem('sfe-trouble',$('trouble').open?'1':'0')}catch(e){}if(!$('trouble').open&&findMode)setFind(false);draw()});
+try{if(localStorage.getItem('sfe-trouble')==='1')$('trouble').open=true}catch(e){}
+$('ghost').onchange=draw;
+$('zoomNeedle').onclick=()=>{const N=needleAt()||(()=>{const X=stIndex();return X.idx.length?{q:design.parts[X.idx.at(-1)[0]].pts[X.idx.at(-1)[1]]}:null})();if(!N)return;
+  const W=cv.clientWidth,H=cv.clientHeight,ns=Math.max(view.s,Math.min(W,H)*.6/200);view.fit=false;view.s=ns;view.ox=W/2-N.q.x*ns;view.oy=H/2-N.q.y*ns;draw()};
+$('splitHere').onclick=()=>{const N=needleAt();if(!N||+$('sim').value>=simMax){toast('Go to a stitch first: step to it or use Find by tapping.');return}
+  const pt=design.parts[N.pi],A=pt.pts.slice(0,N.k+1),rest=pt.pts.slice(N.k+1);
+  if(!A.some(q=>q.c===ST)||!rest.some(q=>q.c===ST)){toast('That’s the start or end of a part already. Step into the middle of a part to split it.',4500);return}
+  const last=A.filter(q=>q.c!==TRIM).at(-1),B=[{x:last.x,y:last.y,c:JUMP},...rest],name=pname(N.pi);
+  op(()=>{pt.pts=A;const np={color:pt.color,hidden:false,group:pt.group,name:pt.name?`${pt.name} (after split)`:undefined,pts:B};design.parts.splice(N.pi+1,0,np);return np},
+    `Split ${name} at this stitch. Everything after it is now its own part, selected.`)};
+document.querySelectorAll('#trouble [data-step],#trouble [data-color]').forEach(b=>{let t1=0,t2=0;
+  const go=()=>b.dataset.step?stepStitches(+b.dataset.step):colorStep(+b.dataset.color);
+  const stop=()=>{clearTimeout(t1);clearInterval(t2)};
+  b.addEventListener('pointerdown',e=>{if(e.button)return;e.preventDefault();go();if(b.dataset.step)t1=setTimeout(()=>{t2=setInterval(go,70)},420)});
+  for(const ev of['pointerup','pointerleave','pointercancel'])b.addEventListener(ev,stop);
+  b.addEventListener('click',e=>{if(e.detail===0)go()})});
 /* tabs */
 const TABS=['design','layers','adjust','save'];
 function showTab(n,focus){TABS.forEach(t=>{const on=t===n;$('t-'+t).setAttribute('aria-selected',on);$('t-'+t).tabIndex=on?0:-1;$('p-'+t).hidden=!on});if(focus)$('t-'+n).focus();try{localStorage.setItem('sfe-tab',n)}catch(e){}}

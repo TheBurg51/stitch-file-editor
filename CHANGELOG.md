@@ -1,5 +1,14 @@
 # Changelog
 
+## v1.18 · 2026-12-09
+- "Find a stitch" panel under the stitch-out slider, for tracking down where a run went wrong:
+  - Find by tapping: tap the spot on the preview and it jumps to the first stitch sewn there; tap the same spot again for the next pass over it.
+  - Step buttons: −1, +1, −10, +10 (hold to repeat) and previous/next color. Keyboard: , and . step 1, < and > step 10.
+  - Readout: stitch number overall, within the current color and within the part; jump or trim; needle position from the hoop center; stitch length.
+  - The current stitch and needle are highlighted, and the rest of the design shows faintly (switchable).
+  - Zoom to needle, and Split part here (everything after the current stitch becomes its own part, ready to fix, move, recolor or delete).
+- The stitch-out label now counts real stitches ("Stitch 734 of 1,317").
+
 ## v1.17 · 2026-12-09
 - Fixed: the 1:1 template didn't work in the iPhone home-screen app, which doesn't support printing from a page. The button is now "1:1 template (PDF)": it builds an actual-size Letter PDF (thread order, collar-seam and center-fold lines, design outline, red center +, sewing area, 1 in and 5 cm check bars). On a phone it opens the share sheet (Print, Save to Files, AirDrop); on a computer it downloads the PDF. The PDF asks printers not to scale it.
 
