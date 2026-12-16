@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.19 · 2026-12-16
+- Team colors in the thread picker: pick NHL, NFL or MLS and a team, and each official team color shows the closest spool in your kit (or all 61 colors). When a closer color exists outside the 40-spool kit, it's shown too. Tap a spool to use it.
+- Match quality (Very close / Close / Fair / No close thread) uses CIEDE2000 color difference, which tracks what the eye sees.
+- The last league and team are remembered. Data: NHL from designyourway.net (2025-26), NFL from eggradients.com and sportsbrackets.net (2026), MLS from trucolor.net.
+
 ## v1.18 · 2026-12-09
 - "Find a stitch" panel under the stitch-out slider, for tracking down where a run went wrong:
   - Find by tapping: tap the spot on the preview and it jumps to the first stitch sewn there; tap the same spot again for the next pass over it.

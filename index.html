@@ -157,6 +157,18 @@ html{overscroll-behavior:none;touch-action:manipulation;touch-action:pan-x pan-y
 .palgrid button b{font-variant-numeric:tabular-nums}.palgrid button small{color:var(--mut);font-size:12px}
 .palgrid button i{width:30px;height:30px;border-radius:50%;flex:none;box-shadow:inset 0 -3px 0 rgba(0,0,0,.2),0 0 0 1px color-mix(in srgb,var(--ink) 30%,transparent)}
 .palgrid button[aria-current=true]{border-color:var(--sel);box-shadow:inset 0 0 0 2px var(--sel)}
+.palgrid.teamv{display:block}
+.tmctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:2px 0 10px}.tmctl select{flex:1 1 180px;min-height:44px;font:inherit;font-size:15px;border-radius:10px;border:1px solid var(--line);background:var(--soft);color:var(--ink);padding:0 10px}
+.tmrows{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.tmrows li{display:grid;grid-template-columns:30px minmax(0,1fr);gap:4px 10px;align-items:center;padding:8px 10px;border-radius:12px;background:var(--soft)}
+.tmrows li>i{width:30px;height:30px;border-radius:7px;box-shadow:0 0 0 1px color-mix(in srgb,var(--ink) 30%,transparent)}
+.tmrows .tn{font-weight:700;font-size:15px}.tmrows .tn small{font-weight:400;color:var(--mut);font-size:12px;margin-left:4px}
+.tmrows .opts{grid-column:2;display:flex;flex-wrap:wrap;gap:6px}
+.tmrows .opts button{justify-content:flex-start;gap:8px;padding:0 10px 0 5px;font-size:14px;box-shadow:none;min-height:40px}
+.tmrows .opts button i{width:26px;height:26px;border-radius:50%;flex:none;box-shadow:inset 0 -3px 0 rgba(0,0,0,.2),0 0 0 1px color-mix(in srgb,var(--ink) 30%,transparent)}
+.tmrows .q{font-size:12px;font-weight:700;padding:1px 7px;border-radius:99px;margin-left:2px}
+.q.good{background:#d7f2df;color:#14532d}.q.ok{background:#e4efd2;color:#3f5212}.q.meh{background:#fdecc8;color:#7a4b00}.q.bad{background:#fbd9dc;color:#8a1020}
+.tmnote{font-size:12px;color:var(--mut);margin:10px 2px 2px}
 .palfoot{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px 18px 16px;border-top:1px solid var(--line)}
 .palfoot input{width:44px;height:44px;border:1px solid var(--line);border-radius:10px;padding:2px;background:var(--card)}
 .sizebox{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:8px 12px 10px;padding:10px 12px;border-radius:12px;background:var(--selt);border:1.5px dashed var(--stitch)}
@@ -323,9 +335,9 @@ input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
     </div>
   </aside>
 </main>
-<footer class="foot">Stitch File Editor v1.18 · Your files never leave your device: everything runs in the browser. · <a href="https://github.com/TheBurg51/stitch-file-editor">Source on GitHub</a></footer>
+<footer class="foot">Stitch File Editor v1.19 · Your files never leave your device: everything runs in the browser. · <a href="https://github.com/TheBurg51/stitch-file-editor">Source on GitHub</a></footer>
 <div id="ptr" role="status" aria-label="Pull to refresh" hidden><svg viewBox="0 0 24 24"><path d="M12 5v14"/><path d="m6 13 6 6 6-6"/></svg></div>
-<dialog id="palDlg" aria-labelledby="palTitle"><div class="palhead"><div><h2 id="palTitle">Thread colors</h2><div class="seg" role="group" aria-label="Which threads" style="margin-top:6px"><button id="kit40" aria-pressed="true">My 40-spool kit</button><button id="kitAll" aria-pressed="false">All 61 colors</button></div></div><button id="palClose" class="ic" aria-label="Close">✕</button></div>
+<dialog id="palDlg" aria-labelledby="palTitle"><div class="palhead"><div><h2 id="palTitle">Thread colors</h2><div class="seg" role="group" aria-label="Which threads" style="margin-top:6px"><button id="kit40" aria-pressed="true">My 40-spool kit</button><button id="kitAll" aria-pressed="false">All 61 colors</button></div><div class="seg" role="group" aria-label="Show" style="margin-top:6px"><button id="palModeTh" aria-pressed="true">Threads</button><button id="palModeTm" aria-pressed="false">Team colors</button></div></div><button id="palClose" class="ic" aria-label="Close">✕</button></div>
   <div class="palgrid" id="palGrid"></div>
   <div class="palfoot"><label class="chk" for="palCustom">Any other color</label><input type="color" id="palCustom"><span class="hint" style="margin:0">Numbers match New brothread and Brother spools. Screen colors are approximate.</span></div></dialog>
 <div id="tpl" class="tpl"></div>
@@ -1103,19 +1115,145 @@ $('gMeas').onchange=e=>{gMeas=e.target.checked;views.garment.fit=true;try{localS
 
 window.SFE={get view(){return view},get meas(){return meas},buildTemplate,templatePDF};/* read-only hooks for tools/tests */
 
+/* Team colors (hex) for matching to thread. NHL: designyourway.net (2025-26, from official logos); NFL: eggradients.com palettes
+   (Titans navy/blue from sportsbrackets.net 2026 guide); MLS: trucolor.net official colors (current era). Checked Dec 2026. */
+const TEAMS={
+NHL:[["Anaheim Ducks",[["Orange","#CF4520"],["Black","#000000"],["Gold","#89734C"],["White","#FFFFFF"]]],
+["Boston Bruins",[["Black","#000000"],["Gold","#FFB81C"],["White","#FFFFFF"]]],
+["Buffalo Sabres",[["Royal Blue","#003087"],["Gold","#FFB81C"],["White","#FFFFFF"]]],
+["Calgary Flames",[["Red","#C8102E"],["Gold","#F1BE48"],["White","#FFFFFF"]]],
+["Carolina Hurricanes",[["Red","#C8102E"],["Black","#000000"],["Silver","#A2AAAD"],["White","#FFFFFF"]]],
+["Chicago Blackhawks",[["Red","#C8102E"],["Black","#000000"],["White","#FFFFFF"]]],
+["Colorado Avalanche",[["Burgundy","#6F263D"],["Blue","#236192"],["Silver","#A2AAAD"],["White","#FFFFFF"]]],
+["Columbus Blue Jackets",[["Union Blue","#041E42"],["Goal Red","#C8102E"],["Capital Silver","#A2AAAD"],["White","#FFFFFF"]]],
+["Dallas Stars",[["Victory Green","#00843D"],["Black","#000000"],["Silver","#A2AAAD"],["White","#FFFFFF"]]],
+["Detroit Red Wings",[["Red","#C8102E"],["White","#FFFFFF"]]],
+["Edmonton Oilers",[["Royal Blue","#00205B"],["Orange","#CF4520"],["White","#FFFFFF"]]],
+["Florida Panthers",[["Red","#C8102E"],["Navy","#041E42"],["Gold","#B9975B"],["White","#FFFFFF"]]],
+["Los Angeles Kings",[["Black","#000000"],["Silver","#A2AAAD"],["White","#FFFFFF"]]],
+["Minnesota Wild",[["Forest Green","#154734"],["Iron Range Red","#A6192E"],["Harvest Gold","#EAAA00"],["Minnesota Wheat","#DDCBA4"],["White","#FFFFFF"]]],
+["Montréal Canadiens",[["Rouge","#A6192E"],["Bleu","#001E62"],["Blanc","#FFFFFF"]]],
+["Nashville Predators",[["Gold","#FFB81C"],["Navy","#041E42"],["White","#FFFFFF"]]],
+["New Jersey Devils",[["Red","#C8102E"],["Black","#000000"],["White","#FFFFFF"]]],
+["New York Islanders",[["Royal Blue","#003087"],["Orange","#FC4C02"],["White","#FFFFFF"]]],
+["New York Rangers",[["Blue","#0033A0"],["Red","#C8102E"],["White","#FFFFFF"]]],
+["Ottawa Senators",[["Black","#000000"],["Red","#C8102E"],["Gold","#B9975B"],["White","#FFFFFF"]]],
+["Philadelphia Flyers",[["Burnt Orange","#CF4520"],["Black","#000000"],["White","#FFFFFF"]]],
+["Pittsburgh Penguins",[["Black","#000000"],["Pittsburgh Gold","#FFB81C"],["White","#FFFFFF"]]],
+["San Jose Sharks",[["Deep Pacific Teal","#006272"],["Black","#000000"],["Burnt Orange","#E57200"],["White","#FFFFFF"]]],
+["Seattle Kraken",[["Deep Sea Blue","#051C2C"],["Ice Blue","#9CDBD9"],["Shadow Blue","#6BA4B8"],["Red Alert","#C8102E"],["White","#FFFFFF"]]],
+["St. Louis Blues",[["Blue","#0072CE"],["Yellow","#FFB81C"],["Navy","#041E42"],["White","#FFFFFF"]]],
+["Tampa Bay Lightning",[["Blue","#00205B"],["Black","#000000"],["White","#FFFFFF"]]],
+["Toronto Maple Leafs",[["Blue","#00205B"],["White","#FFFFFF"]]],
+["Utah Mammoth",[["Rock Black","#000000"],["Mountain Blue","#6CACE4"],["Salt White","#FFFFFF"]]],
+["Vancouver Canucks",[["Blue","#00205B"],["Green","#00843D"],["Navy","#051C2C"],["Silver","#97999B"],["White","#FFFFFF"]]],
+["Vegas Golden Knights",[["Metallic Gold","#C69214"],["Steel Grey","#333F48"],["Red","#C8102E"],["White","#FFFFFF"]]],
+["Washington Capitals",[["Red","#C8102E"],["Navy Blue","#041E42"],["White","#FFFFFF"]]],
+["Winnipeg Jets",[["Polar Night Blue","#041E42"],["Aviator Blue","#004C97"],["Silver","#A2AAAD"],["White","#FFFFFF"]]]],
+NFL:[["Arizona Cardinals",[["Red","#97233F"],["Yellow","#FFB612"],["Black","#000000"],["White","#FFFFFF"]]],
+["Atlanta Falcons",[["Red","#A71930"],["Black","#000000"],["Silver","#A5ACAF"],["White","#FFFFFF"]]],
+["Baltimore Ravens",[["Purple","#241773"],["Black","#000000"],["Metallic Gold","#9E7C0C"],["Red","#C60C30"],["White","#FFFFFF"]]],
+["Buffalo Bills",[["Blue","#00338D"],["Red","#C60C30"],["White","#FFFFFF"]]],
+["Carolina Panthers",[["Carolina Blue","#0085CA"],["Black","#101820"],["Silver","#BFC0BF"]]],
+["Chicago Bears",[["Dark Navy","#0B162A"],["Orange","#C83803"],["White","#FFFFFF"]]],
+["Cincinnati Bengals",[["Orange","#FB4F14"],["Black","#000000"],["White","#FFFFFF"]]],
+["Cleveland Browns",[["Dark Brown","#311D00"],["Orange","#FF3C00"],["White","#FFFFFF"]]],
+["Dallas Cowboys",[["Royal Blue","#003594"],["Blue","#041E42"],["Silver","#869397"],["Silver-Green","#7F9695"],["White","#FFFFFF"]]],
+["Denver Broncos",[["Orange","#FB4F14"],["Navy","#002244"]]],
+["Detroit Lions",[["Honolulu Blue","#0076B6"],["Silver","#B0B7BC"],["Black","#000000"],["White","#FFFFFF"]]],
+["Green Bay Packers",[["Dark Green","#203731"],["Gold","#FFB612"]]],
+["Houston Texans",[["Deep Steel Blue","#03202F"],["Battle Red","#A71930"],["Liberty White","#FFFFFF"]]],
+["Indianapolis Colts",[["Speed Blue","#002C5F"],["Gray","#B0B7BC"],["White","#FFFFFF"]]],
+["Jacksonville Jaguars",[["Black","#000000"],["Gold","#D7A22A"],["Dark Gold","#9F792C"],["Teal","#006778"],["White","#FFFFFF"]]],
+["Kansas City Chiefs",[["Red","#E31837"],["Gold","#FFB81C"]]],
+["Las Vegas Raiders",[["Black","#000000"],["Silver","#A5ACAF"]]],
+["Los Angeles Chargers",[["Powder Blue","#0080C6"],["Sunshine Gold","#FFC20E"],["White","#FFFFFF"]]],
+["Los Angeles Rams",[["Blue","#003594"],["Gold","#FFA300"],["Dark Gold","#FF8200"],["Yellow","#FFD100"],["White","#FFFFFF"]]],
+["Miami Dolphins",[["Aqua","#008E97"],["Orange","#FC4C02"],["Blue","#005778"]]],
+["Minnesota Vikings",[["Purple","#4F2683"],["Gold","#FFC62F"],["Deep Purple","#2A1740"],["Light Purple","#7654A5"],["White","#FFFFFF"]]],
+["New England Patriots",[["Nautical Blue","#002244"],["Red","#C60C30"],["Blue","#003087"],["Silver","#B0B7BC"]]],
+["New Orleans Saints",[["Old Gold","#D3BC8D"],["Black","#000000"],["White","#FFFFFF"]]],
+["New York Giants",[["Dark Blue","#0B2265"],["Red","#A71930"],["Gray","#A5ACAF"],["White","#FFFFFF"]]],
+["New York Jets",[["Green","#125740"],["Black","#000000"],["White","#FFFFFF"]]],
+["Philadelphia Eagles",[["Midnight Green","#004C54"],["Silver","#A5ACAF"],["Black","#000000"],["Charcoal","#565A5C"]]],
+["Pittsburgh Steelers",[["Gold","#FFB612"],["Black","#101820"],["Blue","#003087"],["Red","#C60C30"],["Silver","#A5ACAF"]]],
+["San Francisco 49ers",[["Red","#AA0000"],["Gold","#B3995D"],["Black","#000000"],["White","#FFFFFF"]]],
+["Seattle Seahawks",[["College Navy","#002244"],["Action Green","#69BE28"],["Wolf Gray","#A5ACAF"],["White","#FFFFFF"]]],
+["Tampa Bay Buccaneers",[["Red","#D50A0A"],["Pewter","#34302B"],["Bay Orange","#FF7900"],["Black","#0A0A08"],["Grey","#B1BABF"]]],
+["Tennessee Titans",[["Navy","#0C2340"],["Titans Blue","#4B92DB"],["Red","#D50A0A"],["White","#FFFFFF"]]],
+["Washington Commanders",[["Burgundy","#5A1414"],["Gold","#FFB612"]]]],
+MLS:[["Atlanta United FC",[["Red","#9D2235"],["Black","#010101"],["Gold","#A89968"],["Dark Gold","#716135"],["White","#FFFFFF"]]],
+["Austin FC",[["Bright Verde","#00B140"],["Black","#010101"],["White","#FFFFFF"]]],
+["CF Montréal",[["Impact Blue","#003DA5"],["Black","#010101"],["Silver","#C1C6C8"],["White","#FFFFFF"]]],
+["Charlotte FC",[["Carolina Blue","#0085CA"],["Black","#010101"],["White","#FFFFFF"]]],
+["Chicago Fire FC",[["Fire Red","#D50032"],["Deep Blue","#141B4D"],["Flag Blue","#71C5E8"],["White","#FFFFFF"]]],
+["Colorado Rapids",[["Burgundy","#862633"],["Sky Blue","#8BB8E8"],["Silver","#C1C6C8"],["Onyx","#333F48"],["White","#FFFFFF"]]],
+["Columbus Crew",[["Gold","#FEDD00"],["Black","#010101"],["White","#FFFFFF"]]],
+["D.C. United",[["Black","#010101"],["Red","#E4002B"],["White","#FFFFFF"]]],
+["FC Cincinnati",[["Orange","#FE5000"],["Blue","#003087"],["White","#FFFFFF"]]],
+["FC Dallas",[["Republic Red","#BF0D3E"],["Bovine Blue","#00205B"],["Shawnee Silver","#C1C6C8"],["White","#FFFFFF"]]],
+["Houston Dynamo FC",[["Electric Orange","#FF6900"],["Raven Black","#101820"],["White","#FFFFFF"]]],
+["Inter Miami CF",[["Pink","#F5B6CD"],["Black","#010101"],["White","#FFFFFF"]]],
+["LA Galaxy",[["Collegiate Navy","#13294B"],["Blue","#004B87"],["Gold","#FFCD00"],["Dark Gold","#EAAA00"],["White","#FFFFFF"]]],
+["Los Angeles FC",[["Black","#101820"],["Gold","#C6AA76"],["White","#FFFFFF"]]],
+["Minnesota United FC",[["Light Blue","#8DC8E8"],["Black","#010101"],["Light Gray","#D9D9D6"],["White","#FFFFFF"]]],
+["Nashville SC",[["Electric Gold","#EDE939"],["Acoustic Blue","#201547"],["White","#FFFFFF"]]],
+["New England Revolution",[["Navy","#0C2340"],["Red","#C8102E"],["White","#FFFFFF"]]],
+["New York City FC",[["Skyline Blue","#9FD2FF"],["Late Night Navy","#000229"],["NYC Orange","#FF5E36"],["White","#FFFFFF"]]],
+["New York Red Bulls",[["Red","#BA0C2F"],["Yellow","#FFD100"],["Black","#010101"],["White","#FFFFFF"]]],
+["Orlando City SC",[["Purple","#5F249F"],["Gold","#EED484"],["White","#FFFFFF"]]],
+["Philadelphia Union",[["Dark Navy","#051C2C"],["Gold","#DFD1A7"],["Signal Blue","#418FDE"],["White","#FFFFFF"]]],
+["Portland Timbers",[["Ponderosa Green","#2C5234"],["Ravens Gold","#C99700"],["White","#FFFFFF"]]],
+["Real Salt Lake",[["Claret Red","#9D2235"],["Cobalt Blue","#001E62"],["Real Gold","#DAAA00"],["White","#FFFFFF"]]],
+["San Diego FC",[["Azul","#252A36"],["Chrome","#687C7B"],["White","#FFFFFF"]]],
+["San Jose Earthquakes",[["Blue","#003DA5"],["Black","#010101"],["Red","#C8102E"],["White","#FFFFFF"]]],
+["Seattle Sounders FC",[["Rave Green","#2CC84D"],["Pacific Blue","#0032A0"],["Heritage Aqua","#7CE0D3"],["White","#FFFFFF"]]],
+["Sporting Kansas City",[["Sporting Blue","#A7BCD6"],["Dark Indigo","#0C2340"],["Lead","#898D8D"],["White","#FFFFFF"]]],
+["St. Louis City SC",[["City Red","#E0004D"],["River Blue","#0C2340"],["White","#FFFFFF"]]],
+["Toronto FC",[["Collegiate Red","#A6192E"],["Dark Onyx","#333F48"],["Light Onyx","#A2AAAD"],["White","#FFFFFF"]]],
+["Vancouver Whitecaps FC",[["Deep Sea Blue","#13294B"],["Whitecaps Blue","#8BB8E8"],["Silver","#97999B"],["White","#FFFFFF"]]]]};
+/* perceptual color difference (CIEDE2000) so "closest thread" means closest to the eye */
+function lab(rgb){const f=v=>{v/=255;return v>.04045?((v+.055)/1.055)**2.4:v/12.92},[r,g,b]=rgb.map(f);
+  let x=(r*.4124+g*.3576+b*.1805)/.95047,y=r*.2126+g*.7152+b*.0722,z=(r*.0193+g*.1192+b*.9505)/1.08883;
+  const h=t=>t>.008856?Math.cbrt(t):7.787*t+16/116;x=h(x);y=h(y);z=h(z);return[116*y-16,500*(x-y),200*(y-z)]}
+function de2000(c1,c2){const[L1,a1,b1]=lab(c1),[L2,a2,b2]=lab(c2),rad=Math.PI/180,C1=Math.hypot(a1,b1),C2=Math.hypot(a2,b2),Cm=(C1+C2)/2,G=.5*(1-Math.sqrt(Cm**7/(Cm**7+25**7)));
+  const a1p=a1*(1+G),a2p=a2*(1+G),C1p=Math.hypot(a1p,b1),C2p=Math.hypot(a2p,b2),hp=(b,a)=>{const v=Math.atan2(b,a)/rad;return v<0?v+360:v},h1p=hp(b1,a1p),h2p=hp(b2,a2p);
+  const dL=L2-L1,dC=C2p-C1p;let dh=0;if(C1p*C2p){dh=h2p-h1p;if(dh>180)dh-=360;else if(dh<-180)dh+=360}const dH=2*Math.sqrt(C1p*C2p)*Math.sin(dh/2*rad);
+  const Lm=(L1+L2)/2,Cpm=(C1p+C2p)/2;let hm=h1p+h2p;if(C1p*C2p){hm=Math.abs(h1p-h2p)>180?(h1p+h2p+(h1p+h2p<360?360:-360))/2:(h1p+h2p)/2}
+  const T=1-.17*Math.cos((hm-30)*rad)+.24*Math.cos(2*hm*rad)+.32*Math.cos((3*hm+6)*rad)-.2*Math.cos((4*hm-63)*rad),dt=30*Math.exp(-(((hm-275)/25)**2));
+  const RC=2*Math.sqrt(Cpm**7/(Cpm**7+25**7)),SL=1+.015*(Lm-50)**2/Math.sqrt(20+(Lm-50)**2),SC=1+.045*Cpm,SH=1+.015*Cpm*T,RT=-Math.sin(2*dt*rad)*RC;
+  return Math.sqrt((dL/SL)**2+(dC/SC)**2+(dH/SH)**2+RT*(dC/SC)*(dH/SH))}
+const bestThread=(hex,list)=>{const rgb=hex2rgb(hex);let best=null,bd=1e9;for(const b of list){if(b.approx)continue;const d=de2000(rgb,b.rgb);if(d<bd){bd=d;best=b}}return{b:best,d:bd}};
+const matchWord=d=>d<4?['Very close','good']:d<8?['Close','ok']:d<14?['Fair','meh']:['No close thread','bad'];
+
 /* Brother thread picker */
-let palApply=null,palEditing=false;
+let palApply=null,palEditing=false,palMode='th',tmLeague='NHL',tmTeam='Carolina Hurricanes';
+try{const t=JSON.parse(localStorage.getItem('sfe-team')||'null');if(t&&TEAMS[t[0]]&&TEAMS[t[0]].some(x=>x[0]===t[1])){tmLeague=t[0];tmTeam=t[1]}}catch(e){}
+const thBtn=(b,d,cur0)=>{const hex=rgb2hex(b.rgb),[w,k]=matchWord(d);return`<button data-code="${b.code}" ${cur0===hex?'aria-current="true"':''} aria-label="Use ${broNum(b.code)} ${esc(b.name)}, ${w.toLowerCase()} match"><i style="background:${hex}"></i><span><b>${broNum(b.code)}</b> ${esc(b.name)}</span><span class="q ${k}">${w}</span></button>`};
+function renderTeam(cur0){const g=$('palGrid'),T=TEAMS[tmLeague],team=(T.find(x=>x[0]===tmTeam)||T[0]);tmTeam=team[0];
+  const kit=kitList(),rows=team[1].map(([nm,hex])=>{const a=bestThread(hex,kit),all=thKit==='40'?bestThread(hex,BRO):null;
+    const alt=all&&all.b.code!==a.b.code&&all.d<a.d-1.5?`<span class="tn" style="font-size:12px;font-weight:400;color:var(--mut);align-self:center">Closer, not in kit:</span>${thBtn(all.b,all.d,cur0)}`:'';
+    return`<li><i style="background:${hex}" title="${hex}"></i><span class="tn">${esc(nm)}<small>${hex}</small></span><div class="opts">${thBtn(a.b,a.d,cur0)}${alt}</div></li>`}).join('');
+  g.innerHTML=`<div class="tmctl"><div class="seg" role="group" aria-label="League">${Object.keys(TEAMS).map(l=>`<button data-lg="${l}" aria-pressed="${l===tmLeague}">${l}</button>`).join('')}</div><select id="tmSel" aria-label="${tmLeague} team">${T.map(x=>`<option ${x[0]===tmTeam?'selected':''}>${esc(x[0])}</option>`).join('')}</select></div><ul class="tmrows">${rows}</ul><p class="tmnote">Closest ${thKit==='40'?'spool in your 40-spool kit':'of all 61 Brother colors'} for each official team color. Team names only; colors are for matching, not logos. Thread sheen and screens shift color, so check against a real spool.</p>`}
+function renderPal(cur0){$('palModeTh').setAttribute('aria-pressed',palMode==='th');$('palModeTm').setAttribute('aria-pressed',palMode==='tm');$('palGrid').classList.toggle('teamv',palMode==='tm');
+  if(palMode==='tm'){$('kit40').setAttribute('aria-pressed',thKit==='40');$('kitAll').setAttribute('aria-pressed',thKit==='all');renderTeam(cur0)}else renderPalGrid(cur0)}
+const palCur=()=>($('palCustom').dataset.cur||'').toLowerCase();
+$('palModeTh').onclick=()=>{palMode='th';renderPal(palCur())};
+$('palModeTm').onclick=()=>{palMode='tm';renderPal(palCur())};
+const saveTeam=()=>{try{localStorage.setItem('sfe-team',JSON.stringify([tmLeague,tmTeam]))}catch(e){}};
+$('palGrid').addEventListener('click',e=>{const l=e.target.closest('button[data-lg]');if(!l)return;tmLeague=l.dataset.lg;const T=TEAMS[tmLeague];if(!T.some(x=>x[0]===tmTeam))tmTeam=T[0][0];saveTeam();renderTeam(palCur());const b=$('palGrid').querySelector(`[data-lg="${tmLeague}"]`);b&&b.focus()});
+$('palGrid').addEventListener('change',e=>{if(e.target.id!=='tmSel')return;tmTeam=e.target.value;saveTeam();renderTeam(palCur());$('tmSel').focus()});
 function renderPalGrid(cur0){$('kit40').setAttribute('aria-pressed',thKit==='40');$('kitAll').setAttribute('aria-pressed',thKit==='all');
   const curB=cur0?nearestBro(cur0):null;
   $('palGrid').innerHTML=kitList().map(b=>{const hex=rgb2hex(b.rgb),on=cur0&&hex===cur0;return`<button data-code="${b.code}" ${on?'aria-current="true"':''}><i style="background:${hex}"></i><span><b>${broNum(b.code)}</b> ${esc(b.name)}${b.approx?' <small>(approx. color)</small>':''}</span></button>`}).join('')}
-$('kit40').onclick=()=>{thKit='40';try{localStorage.setItem('sfe-kit','40')}catch(e){}renderPalGrid(($('palCustom').dataset.cur||'').toLowerCase())};
-$('kitAll').onclick=()=>{thKit='all';try{localStorage.setItem('sfe-kit','all')}catch(e){}renderPalGrid(($('palCustom').dataset.cur||'').toLowerCase())};
+$('kit40').onclick=()=>{thKit='40';try{localStorage.setItem('sfe-kit','40')}catch(e){}renderPal(palCur())};
+$('kitAll').onclick=()=>{thKit='all';try{localStorage.setItem('sfe-kit','all')}catch(e){}renderPal(palCur())};
 function openPalette(current,apply,what){$('palCustom').dataset.cur=current||'';palApply=apply;const cur0=(current||'').toLowerCase();
   $('palTitle').textContent=`Thread for ${what}`;
-  renderPalGrid(cur0);
+  renderPal(cur0);
   $('palCustom').value=current||'#000000';palEditing=false;
   try{$('palDlg').showModal()}catch(e){$('palDlg').setAttribute('open','')}
-  const c=$('palGrid').querySelector('[aria-current=true]')||$('palGrid').querySelector('button');c&&c.focus()}
+  const c=palMode==='tm'?$('tmSel'):($('palGrid').querySelector('[aria-current=true]')||$('palGrid').querySelector('button'));c&&c.focus()}
 function closePalette(){palApply=null;palEditing=false;try{$('palDlg').close()}catch(e){$('palDlg').removeAttribute('open')}}
 $('palGrid').addEventListener('click',e=>{const b=e.target.closest('button[data-code]');if(!b||!palApply)return;const t=BRO.find(x=>x.code===+b.dataset.code),hex=rgb2hex(t.rgb),f=palApply;
   closePalette();op(()=>f(hex),`Thread set to ${broNum(t.code)} ${t.name}`)});
