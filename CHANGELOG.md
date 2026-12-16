@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.20 · 2026-12-16
+- Outline (Adjust tab): adds a border around the whole design or the selected part/group, sewn last on top as its own color stop.
+  - Styles: Running (single line), Bold (triple stitch) and Satin (1 to 5 mm wide, with center underlay and pull compensation).
+  - Gap from the design (0 to 10 mm), optional outlines inside holes, thread picked from your kit.
+  - Faded live preview while the Adjust tab is open, with stitch count and the new size, plus a warning if it no longer fits the hoop.
+  - How it works: the stitches are traced onto a 0.2 mm grid, small gaps between fill rows are closed, and the border follows a smooth line at the chosen distance. Each loop gets tie-in and tie-off stitches and a trim.
+
 ## v1.19 · 2026-12-16
 - Team colors in the thread picker: pick NHL, NFL or MLS and a team, and each official team color shows the closest spool in your kit (or all 61 colors). When a closer color exists outside the 40-spool kit, it's shown too. Tap a spool to use it.
 - Match quality (Very close / Close / Fair / No close thread) uses CIEDE2000 color difference, which tracks what the eye sees.
